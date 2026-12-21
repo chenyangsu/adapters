@@ -22,14 +22,14 @@ or executes a PR checkout. GitHub can delay or restrict runs on forks.
 
 This check uses the existing adapter bot's PP API credential only when
 `ANTHROPIC_BASE_URL` is exactly `https://app.ppapi.ai` (optional trailing slash).
-The only model destination is `https://app.ppapi.ai/v1/responses`. The
+The only model destination is `https://app.ppapi.ai/v1/messages`. The
 `ANTHROPIC_API_KEY` secret must be a PP API token with access to
-[`gpt-6-astra`](https://www.ppapi.ai/openai/gpt-6-astra). If the host changes or
+Claude Sonnet 5.5 (`claude-sonnet-5-5`). If the host changes or
 the secret is missing, inference is skipped with a warning. There is no fallback
 to another provider. The existing Claude adapter review stays unchanged.
 Disable Feedback context to pause spending.
 
-Each eligible event can make one paid Responses API call, including edits
+Each eligible event can make one paid Messages API call, including edits
 and reruns. Public comments can trigger costs. Monitor project usage and set
 provider limits before enabling. No model call runs for historical sweeps,
 bots, blank feedback, deleted messages or dismissed reviews. Conversation,
@@ -39,8 +39,8 @@ more than one check of the latest version.
 
 PP API receives up to 16,000 characters of the target and six 1,000-character
 context excerpts with role labels, length and rule signals. Links and direct
-mentions are masked, but identifying details may remain. Requests set
-`store: false`. The model gets no tools, code checkout or independent test
+mentions are masked, but identifying details may remain. The model gets
+no tools, code checkout or independent test
 results. A reported reproduction still needs verification against the revision.
 
 See Actions → Feedback context → Summary for a PR link and fixed categories

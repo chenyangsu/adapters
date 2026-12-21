@@ -11,8 +11,8 @@ const mock = (comments=[],inline=[],reviews=[]) => ({
   paginate:async (data,args)=>{assert.equal(args.issue_number || args.pull_number,9);return data;}
 });
 const result = {evidence:'static reasoning',contribution:'new finding',focus:'focused',next:'check technical premise'};
-const response = (data=result,status='completed') => ({ok:true,json:async()=>({status,
-  output:[{type:'reasoning'},{type:'message',content:[{type:'output_text',text:JSON.stringify(data)}]}]})});
+const response = (data=result,stop_reason='end_turn') => ({ok:true,json:async()=>({stop_reason,
+  content:[{type:'thinking'},{type:'text',text:JSON.stringify(data)}]})});
 
 test('allow only a successful upstream feedback event with numeric IDs and a human actor',()=>{
   assert.equal(source(trigger).kind,'conversation');
@@ -56,16 +56,22 @@ test('one bounded, tool-free model request and no fallback for invalid results',
   let calls = 0;
   assert.deepEqual(await assess({target:'test'},'mock',async(url,options)=>{
     calls++;
-    assert.equal(url,'https://app.ppapi.ai/v1/responses');
+    assert.equal(url,'https://app.ppapi.ai/v1/messages');
+    assert.equal(options.headers['x-api-key'],'mock');
+    assert.equal(options.headers['anthropic-version'],'2023-06-01');
+    assert.equal(options.redirect,'error');
     const req=JSON.parse(options.body);
-    assert.equal(req.model,'gpt-6-astra');
-    assert.equal(req.store,false);
+    assert.equal(req.model,'claude-sonnet-5-5');
+    assert.equal(req.max_tokens,1500);
+    assert.match(req.system,/untrusted data/);
+    assert.deepEqual(req.messages,[{role:'user',content:'{"target":"test"}'}]);
     assert.equal(req.tools,undefined);
-    assert.equal(req.text.format.strict,true);
+    assert.equal(req.output_config.format.type,'json_schema');
+    assert.deepEqual(req.output_config.format.schema.required,Object.keys(result));
     return response();
   }),result);
   assert.equal(calls,1);
-  for (const bad of [response({...result,focus:'user text'}),response(result,'incomplete'),{ok:false,status:429}]) {
+  for (const bad of [response({...result,focus:'user text'}),response(result,'max_tokens'),response(result,'refusal'),{ok:false,status:429}]) {
     await assert.rejects(assess({},'mock',async()=>bad));
   }
 });
@@ -82,6 +88,7 @@ test('no key means no inference. Raw output, keys and logins never enter the sum
   await run(args,'DUMMY_KEY','https://app.ppapi.ai.example.org');
   assert.equal(f.mock.callCount(),0);
   await run(args,'DUMMY_KEY','https://app.ppapi.ai/');
+  assert.ok(output.includes('Claude Sonnet 5.5'));
   assert.match(output,/check technical premise/);
   assert.doesNotMatch(output,/UNTRUSTED|DUMMY_KEY|somebody|sample-name/);
   assert.equal(f.mock.callCount(),1);

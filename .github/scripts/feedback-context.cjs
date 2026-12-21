@@ -75,17 +75,17 @@ async function collect(github, repo, ref) {
 async function assess(packet,key,send=fetch) {
   const schema = {type:'object',additionalProperties:false,required:Object.keys(checks),
     properties:Object.fromEntries(Object.entries(checks).map(([k,values])=>[k,{type:'string',enum:values}]))};
-  const response = await send('https://app.ppapi.ai/v1/responses',{
+  const response = await send('https://app.ppapi.ai/v1/messages',{
     method:'POST',redirect:'error',signal:AbortSignal.timeout(100000),
-    headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
-    body:JSON.stringify({model:'gpt-6-astra',store:false,instructions,input:JSON.stringify(packet),
-      reasoning:{effort:'low'},max_output_tokens:1500,
-      text:{format:{type:'json_schema',name:'feedback',strict:true,schema}}})
+    headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01'},
+    body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:1500,system:instructions,
+      messages:[{role:'user',content:JSON.stringify(packet)}],
+      output_config:{format:{type:'json_schema',schema}}})
   });
   if (!response.ok) throw new Error('Model request failed, HTTP '+response.status);
   const data = await response.json();
-  const output = data.output?.find(x=>x.type==='message')?.content?.find(x=>x.type==='output_text');
-  if (data.status !== 'completed' || !output) throw new Error('No completed assessment');
+  const output = data.content?.find(x=>x.type==='text');
+  if (data.stop_reason !== 'end_turn' || !output) throw new Error('No completed assessment');
   const result = JSON.parse(output.text);
   if (!Object.entries(checks).every(([k,v])=>v.includes(result?.[k]))) throw new Error('Unexpected assessment');
   return result;
@@ -105,12 +105,12 @@ async function run({github,context,core},key=process.env.PP_API_KEY,base=process
     result = await assess(packet,key);
   } catch (error) {
     const status = /^Model request failed, HTTP \d{3}$/.test(error.message) ? error.message : 'Invalid or incomplete response';
-    return core.setFailed('GPT-6 assessment unavailable. '+status+'. Check PP API model access and quota.');
+    return core.setFailed('Claude Sonnet 5.5 assessment unavailable. '+status+'. Check PP API model access and quota.');
   }
   // Public repository. Only fixed vocabulary and a PR link can reach the summary.
   const {owner,repo} = context.repo;
   await core.summary.addRaw([
-    '## Feedback context · GPT-6 Astra',
+    '## Feedback context · Claude Sonnet 5.5',
     '[PR #'+ref.number+'](https://github.com/'+owner+'/'+repo+'/pull/'+ref.number+')',
     '- Evidence — '+result.evidence,
     '- Contribution — '+result.contribution,
