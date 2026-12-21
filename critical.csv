@@ -4,7 +4,6 @@ Global MMLU,Critical,Needs adapter,,,https://arxiv.org/abs/2412.03304,bp-000225
 IFEval,Critical,Needs adapter,,,https://arxiv.org/abs/2311.07911,bp-000116
 IMO-AnswerBench,Critical,Needs adapter,,,https://arxiv.org/abs/2511.01846,bp-000356
 LVBench,Critical,Needs adapter,,,https://arxiv.org/abs/2406.08035,bp-000167
-MASK,Critical,Needs adapter,,,https://arxiv.org/abs/2503.03750,bp-002272
 MathVision,Critical,Needs adapter,,,https://arxiv.org/abs/2402.14804,bp-002276
 MMVU,Critical,Needs adapter,,,https://arxiv.org/abs/2501.12380,bp-000239
 Multi-Challenge,Critical,Needs adapter,,,https://arxiv.org/abs/2501.17399,bp-000245
