@@ -1,26 +1,29 @@
-arXivMath,Critical,Needs adapter,,,https://github.com/eth-sri/matharena,bp-002159
 BrowseComp-zh,Critical,Needs adapter,,,https://arxiv.org/abs/2504.19314,bp-000287
+FORTRESS,Critical,Needs adapter,,,https://arxiv.org/abs/2506.14922,bp-003406
+Global MMLU,Critical,Needs adapter,,,https://arxiv.org/abs/2412.03304,bp-000225
+IFEval,Critical,Needs adapter,,,https://arxiv.org/abs/2311.07911,bp-000116
 IMO-AnswerBench,Critical,Needs adapter,,,https://arxiv.org/abs/2511.01846,bp-000356
+LVBench,Critical,Needs adapter,,,https://arxiv.org/abs/2406.08035,bp-000167
+MASK,Critical,Needs adapter,,,https://arxiv.org/abs/2503.03750,bp-002272
 MathVision,Critical,Needs adapter,,,https://arxiv.org/abs/2402.14804,bp-002276
-MMLU-Redux,Critical,Needs adapter,,,https://arxiv.org/abs/2406.04127,bp-000162
 MMVU,Critical,Needs adapter,,,https://arxiv.org/abs/2501.12380,bp-000239
 Multi-Challenge,Critical,Needs adapter,,,https://arxiv.org/abs/2501.17399,bp-000245
-V*,Critical,Needs adapter,,,https://arxiv.org/abs/2312.14135,bp-000127
-VideoMMMU,Critical,Needs adapter,,,https://arxiv.org/abs/2501.13826,bp-002370
+OfficeQA Pro,Critical,Needs adapter,,,https://arxiv.org/abs/2603.08655,bp-000395
+Video-MME,Critical,Needs adapter,,,https://github.com/bradyfu/video-mme,bp-000159
+WMDP,Critical,Needs adapter,,,https://arxiv.org/abs/2403.03218,bp-000135
 WorldVQA,Critical,Needs adapter,,,https://arxiv.org/abs/2602.02537,bp-000381
 ZeroBench,Critical,Needs adapter,,,https://arxiv.org/abs/2502.09696,bp-000249
 BabyVision,Critical,Check scope,To be taken,https://github.com/harbor-framework/harbor/pull/552,https://arxiv.org/html/2601.06521v1,bp-002162
 CharXiv Reasoning,Critical,Check scope,,https://github.com/harbor-framework/adapters/pull/85,https://github.com/princeton-nlp/CharXiv,bp-003203
-CVE-Bench,Critical,Check scope,Working,https://github.com/laude-institute/harbor/pull/413,https://github.com/uiuc-kang-lab/cve-bench,bp-000260
+CVE-Bench,Critical,Check scope,Working,https://github.com/harbor-framework/harbor/pull/413,https://github.com/uiuc-kang-lab/cve-bench,bp-000260
 FrontierScience,Critical,Check scope,,https://github.com/harbor-framework/adapters/pull/88,https://arxiv.org/abs/2601.21165,bp-002219
 GDPval,Critical,Check scope,Under Review,https://github.com/harbor-framework/harbor/pull/1384,https://arxiv.org/abs/2510.04374,bp-000341
 Harveylab(Legal Agent Benchmark),Critical,Check scope,Under Review,https://github.com/harbor-framework/harbor/pull/1591,https://github.com/harveyai/harvey-labs,bp-000401
-HealthBench,Critical,Check scope,,https://github.com/harbor-framework/adapters/pull/24,https://arxiv.org/abs/2505.08775,bp-000291
-MLE-bench,Critical,Check scope,Working,https://github.com/harbor-framework/harbor/pull/421,https://github.com/openai/mle-bench,bp-000210
-PaperBench,Critical,Check scope,Under Review,https://github.com/laude-institute/harbor/pull/408,https://arxiv.org/abs/2504.01848,bp-000275
+PaperBench,Critical,Check scope,Under Review,https://github.com/harbor-framework/harbor/pull/408,https://arxiv.org/abs/2504.01848,bp-000275
+Toolathlon,Critical,Check scope,Working,https://github.com/harbor-framework/harbor/pull/1821,https://arxiv.org/pdf/2510.25726,bp-000352
+AgentDojo,Critical,In progress,Working,https://github.com/harbor-framework/adapters/pull/64,https://arxiv.org/abs/2406.13352,bp-000175
 Agents' Last Exam,Critical,In progress,Working,,https://arxiv.org/abs/2606.05405,bp-001295
 BenchCAD,Critical,In progress,Working,,https://github.com/BenchCAD/BenchCAD-main,bp-000411
-BrowseComp,Critical,In progress,Working,https://github.com/harbor-framework/adapters/pull/62,https://arxiv.org/abs/2504.12516,bp-000283
 DRACO,Critical,In progress,Working,https://github.com/harbor-framework/adapters/pull/63,https://arxiv.org/abs/2602.11685,bp-002205
 ERQA,Critical,In progress,,https://github.com/harbor-framework/adapters/pull/189,https://arxiv.org/abs/2503.20020,bp-002210
 ExploitBench,Critical,In progress,Working,https://github.com/harbor-framework/adapters/pull/115,https://github.com/exploitbench/exploitbench,bp-000414
@@ -28,8 +31,6 @@ ExploitGym,Critical,In progress,Working,https://github.com/harbor-framework/adap
 GDP.pdf,Critical,In progress,Working,https://github.com/harbor-framework/adapters/pull/91,https://arxiv.org/abs/2607.11192,bp-000405
 HealthBench Professional,Critical,In progress,Working,https://github.com/harbor-framework/adapters/pull/24,https://arxiv.org/abs/2604.27470,bp-000407
 IFBench,Critical,In progress,,https://github.com/harbor-index/adapters/pull/107,https://arxiv.org/abs/2507.02833,bp-002248
-Job Bench,Critical,In progress,Working,https://github.com/harbor-framework/adapters/pull/98,https://arxiv.org/abs/2605.26329,bp-000419
-LiveCodeBench Pro,Critical,In progress,Working,,https://arxiv.org/abs/2506.11928,bp-000311
 MCP-Mark,Critical,In progress,Working,,https://arxiv.org/pdf/2509.24002,bp-000343
 MMLU-Pro,Critical,In progress,,https://github.com/harbor-index/adapters/pull/109,https://arxiv.org/abs/2406.01574,bp-000160
 MMMU-Pro,Critical,In progress,,https://github.com/harbor-index/adapters/pull/134,https://arxiv.org/abs/2409.02813,bp-000198
@@ -38,7 +39,6 @@ ScreenSpot Pro,Critical,In progress,Working,https://github.com/harbor-framework/
 SEC-bench Pro,Critical,In progress,Working,https://github.com/harbor-framework/adapters/pull/116,https://arxiv.org/abs/2605.26548,bp-000406
 SuperGPQA,Critical,In progress,Working,https://github.com/harbor-framework/adapters/pull/82,https://arxiv.org/abs/2502.14739,bp-000257
 SWE-Bench Multimodal,Critical,In progress,Working,https://github.com/harbor-framework/adapters/pull/19,https://arxiv.org/abs/2410.03859,bp-000108
-Toolathlon,Critical,In progress,Working,,https://arxiv.org/pdf/2510.25726,bp-000352
 WebArena,Critical,In progress,Working,,https://arxiv.org/abs/2307.13854,bp-003526
 CritPt,Critical,On hold,Not adaptable right now,,https://arxiv.org/abs/2509.26574,bp-001192
 FrontierMath,Critical,On hold,Not adaptable right now,,https://arxiv.org/pdf/2411.04872,bp-000191
