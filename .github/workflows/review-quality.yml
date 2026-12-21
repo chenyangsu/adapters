@@ -31,6 +31,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: .github/scripts
       - run: node --test .github/scripts/review-quality.test.cjs .github/scripts/feedback-signals.test.cjs
+      - run: python3 -m unittest discover -s .github/scripts -p 'test_review_semantics.py'
       - uses: actions/github-script@v9
         with:
           script: |

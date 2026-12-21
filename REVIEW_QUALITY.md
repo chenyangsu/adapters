@@ -42,3 +42,17 @@ Keep individual assessments in a private review log.
 The report does not infer AI use, score people, write comments, change labels,
 assign credit or enforce a merge rule. Public summaries include review links
 and signal counts. No submitted code, commands or review text are executed.
+
+## Private local model pass
+
+The event workflow counts long reviews, extended tables and explicit references to earlier feedback. These are reading workload cues. A table, second opinion or detailed report can be useful. The public workflow runs offline tests of the model interface and never publishes individual judgments.
+
+For private semantic review, run the following locally with GitHub CLI and Ollama serving qwen3:4b on loopback. Replace OWNER/REPO and the PR numbers. The output path must be new.
+
+```sh
+python3 .github/scripts/review_semantics.py OWNER/REPO /tmp/my-private-review.jsonl --pr 12 34
+```
+
+Alternatively pass a JSON list of records as the first argument without --pr. Each record has pr, kind, login, type, body and url. Filter to the desired participants and PRs first. Live collection includes all non-bot participants including authors, so separate discussion roles before interpreting results. A large review history should be split into smaller samples.
+
+The model sees grouped text with login fields omitted, direct mentions and links masked. Text may still contain identifying details. It measures reported evidence, technical support, added value, actionability and reading burden. It does not execute commands or see diffs. Check the original revision and previous threads before acting. An unmatched excerpt requires manual inspection. Treat model output as untrusted. Never use it to award credit, identify AI use or automatically remove participants. Keep the JSONL outside the repository.

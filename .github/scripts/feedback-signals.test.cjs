@@ -28,3 +28,10 @@ test('all channels, drafts and closed PRs, scoped event and no public user text'
   await run({issue:{number:2}});
   assert.equal(calls.length,0);
 });
+test('workload signals describe reviews without rating people',()=>{
+  const body='Already raised by another reviewer.\n'+'| file | result |\n'.repeat(10)+'sample '.repeat(1001);
+  const rows=scan([{kind:'review',body},{kind:'conversation',body},{kind:'review',body,type:'Bot'}]);
+  assert.equal(rows[0].flags.size,3);
+  assert.equal(rows[1].flags.size,0);
+  assert.equal(rows[2].flags.size,0);
+});

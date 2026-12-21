@@ -12,6 +12,13 @@ function scan(rows) {
       flags.add('Tool reference');
     if (words.length >= 100 && !/[\d/\x60]|\b(?:test|expected|observed|reproduce|function|class|line|file|command|verifier|grader)\b/i.test(prose))
       flags.add('Long text with few concrete references');
+    // Workload and attribution cues for inspection, never automatic verdicts.
+    if (row.kind === 'review' && row.type !== 'Bot') {
+      if (prose.split(/\s+/u).length >= 1000) flags.add('Long review (1000+ words)');
+      if ((prose.match(/^ *\|.*\| *$/gm) || []).length >= 10) flags.add('Extended review table');
+      if (/\b(?:already (?:raised|flagged|reported)|agree with (?:the )?(?:existing|open|prior)|echoing (?:the|@))\b/i.test(prose))
+        flags.add('References previous feedback');
+    }
     const entry = {row,flags};
     results.push(entry);
     if (row.type === 'Bot') continue;
