@@ -1,6 +1,7 @@
 'use strict';
 
 const { candidates, triage, sonnet, luna, contextFor, WINDOW } = require('./comment-cascade.cjs');
+const { sourceReader } = require('./comment-evidence.cjs');
 const { createHash } = require('node:crypto');
 
 const fields = 'id url body author { login __typename } createdAt lastEditedAt isMinimized viewerCanMinimize viewerCanUnminimize';
@@ -9,10 +10,10 @@ const query = `query($owner:String!, $name:String!, $number:Int!) {
     pullRequest(number:$number) {
       url state headRefOid author { login }
       comments(last:100) { totalCount nodes { ${fields} } }
-      reviews(last:100) { totalCount nodes { ${fields} state submittedAt commit { oid } } }
+      reviews(last:100) { totalCount nodes { ${fields} state submittedAt commit { oid } comments(first:1) { totalCount } } }
       reviewThreads(last:60) {
         totalCount nodes {
-          comments(last:20) { totalCount nodes { ${fields} } }
+          comments(last:20) { totalCount nodes { ${fields} originalCommit { oid } path originalLine outdated replyTo { id } } }
         }
       }
     }
@@ -30,7 +31,8 @@ function items(pr) {
   function add(connection, kind, thread) {
     for (const item of connection.nodes) {
       if (item.author?.__typename !== 'User' || item.state === 'PENDING') continue;
-      result.push({ ...item, kind, thread, time: Date.parse(item.submittedAt || item.createdAt) });
+      const details = kind === 'inline' ? { commit: item.originalCommit, threadSize: connection.totalCount } : {};
+      result.push({ ...item, ...details, kind, thread, time: Date.parse(item.submittedAt || item.createdAt) });
     }
   }
   add(pr.comments, 'post');
@@ -190,7 +192,7 @@ function analyze(pr) {
         previous.author.login === row.author?.login && row.author.__typename === 'User' &&
         !previous.isMinimized && !row.isMinimized && !previous.lastEditedAt && !row.lastEditedAt &&
         row.body === previous.body && prose(row.body).length >= 240 && !row.body.trimStart().startsWith('/') &&
-        Date.parse(row.createdAt) - Date.parse(previous.createdAt) <= 120_000 &&
+        Date.parse(row.createdAt) - Date.parse(previous.createdAt) <= (prose(row.body).length >= 600 ? WINDOW : 120_000) &&
         Date.parse(row.createdAt) > Date.parse(previous.createdAt)) {
       const match = findings.find(f => f.row.id === row.id && f.reason === 'same prose');
       if (match) {
@@ -208,19 +210,78 @@ function rollout(value) {
   return Number.isFinite(time) && new Date(time).toISOString() === value?.replace(/Z$/, '.000Z') ? time : Infinity;
 }
 
-// A model can veto folding, but cannot supply a URL, an ID, or the text used for the copy check.
-function severeCopy(entry, first, second, data) {
-  const { row, refs, authorReply, reasons } = entry;
-  if (first.verdict !== 'duplicate' || second.verdict !== 'duplicate' ||
-      first.confidence < 0.98 || second.confidence < 0.98 || first.prior !== second.prior ||
-      authorReply || row.kind !== 'post' || row.lastEditedAt || data.target.partial ||
-      data.prior.some(p => p.partial) || !reasons.includes('same prose') ||
-      reasons.some(r => r !== 'same prose' && r !== 'shared wording')) return;
+function referencesHead(row, head) {
+  if (row.commit?.oid) return row.commit.oid === head;
+  // Conversation posts have no review commit. Require an explicit, unambiguous head reference.
+  const ids = prose(row.body).match(/\b[a-f0-9]{7,40}\b/gi) || [];
+  return ids.length > 0 && ids.every(id => head.startsWith(id.toLowerCase()));
+}
+
+function overlapsText(text, left, right) {
+  const a = text.indexOf(left);
+  const b = text.indexOf(right);
+  return a >= 0 && b >= 0 && Math.min(a + left.length, b + right.length) - Math.max(a, b) >= 12;
+}
+
+// Two models pointing at the same line is insufficient. Check the actual named constant too.
+function literalError(body, clip, first, second) {
+  const line = clip.text.split('\n')[clip.line - clip.start]?.trim();
+  if (!line || !first.evidence.includes(line) || !second.evidence.includes(line)) return false;
+  const binding = /^(?:(?:export|const|let|var)\s+)?([A-Za-z_]\w{2,})\s*=\s*(true|false|0|[1-9]\d*)\s*;?$/i.exec(line);
+  if (!binding) return false;
+  const claim = body.replace(/https:\/\/github\.com\/[^\s)]+/g, '').replaceAll('`', '').trim();
+  const match = /^([A-Za-z_]\w{2,})\s*(?:=|is set to|defaults to|is)\s*(true|false|0|[1-9]\d*)[.!]?$/i.exec(claim);
+  return match?.[1] === binding[1] && match[2].toLowerCase() !== binding[2].toLowerCase();
+}
+
+function semanticAction(entry, first, second, data) {
+  const { row, refs, reasons, head } = entry;
+  if (!first?.whole || !second?.whole || first.verdict !== second.verdict ||
+      !head || entry.authorReply || row.lastEditedAt || data.target.partial || data.prior.some(p => p.partial) ||
+      !referencesHead(row, head) || reasons.some(r => ['reported', 'check reviewed revision',
+        'check reply destination', 'quote needs permalink', 'shorten linked quote'].includes(r))) return;
+  if (row.kind === 'review' && (row.state !== 'COMMENTED' || row.comments?.totalCount !== 0)) return;
+  if (row.kind === 'inline' && (row.outdated !== false || row.replyTo || row.threadSize !== 1)) return;
+  if (first.verdict === 'judgment') {
+    // Only a standalone implication from one simulated case to every real case.
+    // Keep reports of actual runs, questions, qualifications and mixed contributions.
+    if (!reasons.includes('scope claim') || first.confidence < 0.95 || second.confidence < 0.95 ||
+        !overlapsText(row.body, first.quote, second.quote)) return;
+    const blanket = /^(?:a single|one) (?:mocked|stubbed) (?:task|case|test|run) (?:proves|guarantees|confirms|establishes) (?:that )?all (?:[2-9]\d*|1\d+)?\s*(?:real |live )?(?:tasks|cases|tests) (?:pass|will pass|are equivalent)[.!]?$/i;
+    if (blanket.test(row.body.trim())) return 'LOW_QUALITY';
+    return;
+  }
+  if (first.verdict === 'false_claim') {
+    const clip = data.code[first.code];
+    if (first.confidence < 0.95 || second.confidence < 0.95 || first.code !== second.code ||
+        clip?.sha !== head || !overlapsText(row.body, first.quote, second.quote) ||
+        !overlapsText(clip.text, first.evidence, second.evidence)) return;
+    if (literalError(row.body, clip, first, second)) return 'LOW_QUALITY';
+    return;
+  }
+  if (first.verdict !== 'duplicate' || first.confidence < 0.90 || second.confidence < 0.90 ||
+      first.prior !== second.prior || prose(row.body).length < 600 || row.kind === 'inline') return;
   const source = refs[first.prior];
-  if (!source || source.kind !== 'post' || source.via !== 'rule match' || source.lastEditedAt ||
-      source.author.login !== row.author.login || source.time >= row.time || row.time - source.time > WINDOW ||
-      prose(row.body).length < 600 || row.body.trim() !== source.body.trim()) return;
-  return source;
+  if (!source || source.lastEditedAt || source.author.login === row.author.login ||
+      source.kind === 'bot' || source.time >= row.time || !referencesHead(source, head)) return;
+  // One model can cite the symptom and the other the fix in the same paragraph.
+  // Match two distinct target/source paragraphs, independent of order.
+  function passages(text, quote) {
+    const parts = text.split(/\n\s*\n/);
+    const i = parts.findIndex(p => p.includes(quote));
+    if (i < 0 || parts[i].length > 1500 || parts.some((p, j) => j !== i && p.includes(quote))) return -1;
+    return i;
+  }
+  function anchors(v) {
+    const a = passages(row.body, v.quote);
+    const b = passages(row.body, v.quote2);
+    const c = passages(source.body, v.evidence);
+    const d = passages(source.body, v.evidence2);
+    if (Math.min(a, b, c, d) < 0 || a === b || c === d) return;
+    return [a + '/' + c, b + '/' + d].sort().join(',');
+  }
+  const matches = anchors(first);
+  if (matches && matches === anchors(second)) return 'DUPLICATE';
 }
 
 async function scan({ github, context, core, now = Date.now(), autoSince = '',
@@ -343,29 +404,30 @@ async function scan({ github, context, core, now = Date.now(), autoSince = '',
       } else {
         if (!screen) core.warning('Luna key unavailable. Limited Sonnet audit only.');
         summary.addBreak().addRaw('Semantic review').addBreak();
-        await triage(queue, { screen, review }, core, async (entry, first, second, data) => {
-          const source = severeCopy(entry, first, second, data);
-          if (!source) return;
+        const readCode = sourceReader(github, repo);
+        await triage(queue, { screen, review, readCode }, core, async (entry, first, second, data) => {
+          const reason = semanticAction(entry, first, second, data);
+          if (!reason) return;
           const { row, number: n } = entry;
-          summary.addLink('Repeated post candidate', row.url).addBreak();
-          if (manual || autoPaused || hidden >= 3 || !entry.head ||
-              row.time < Math.max(modelStart, now - 2 * WINDOW)) return;
+          summary.addLink('Folding candidate · ' + reason, row.url).addBreak();
+          if (manual || autoPaused || hidden >= 3 || row.time < Math.max(modelStart, now - 2 * WINDOW)) return;
           try {
             const fresh = await load(n);
             if (truncated(fresh) || fresh.state !== 'OPEN' || fresh.headRefOid !== entry.head ||
                 !fresh.author?.login || fresh.author.login === row.author.login) return;
             const rows = items(fresh);
-            const pair = fresh.comments.nodes.slice(-2);
-            if (pair[0]?.id !== source.id || pair[1]?.id !== row.id ||
-                rows.some(r => r.time >= source.time && r.id !== row.id && r.id !== source.id)) return;
-            const check = candidates(fresh, n, rows, analyze(fresh), prose, row.time, row.time + 1, botReports(fresh))
+            if (rows.some(r => r.time >= row.time && r.id !== row.id)) return;
+            const check = candidates(fresh, n, rows, analyze(fresh), prose, row.time, now + 1, botReports(fresh))
               .find(e => e.row.id === row.id);
-            if (!check || !check.row.viewerCanMinimize || fingerprint(check.row) !== fingerprint(row)) return;
-            const current = contextFor(check);
-            const original = severeCopy(check, first, second, current);
-            if (original?.id !== source.id || fingerprint(original) !== fingerprint(source) ||
-                JSON.stringify(current) !== JSON.stringify(data)) return;
-            await moderate(check.row, false, 'DUPLICATE');
+            if (!check || !check.row.viewerCanMinimize || fingerprint(check.row) !== fingerprint(row) ||
+                check.row.author.login !== row.author.login ||
+                check.refs.some((r, i) => r.id !== entry.refs[i]?.id)) return;
+            check.head = fresh.headRefOid;
+            // Code excerpts are keyed by immutable commit and path.
+            const current = contextFor(check, await readCode(check.row));
+            if (JSON.stringify(current) !== JSON.stringify(data) ||
+                semanticAction(check, first, second, current) !== reason) return;
+            await moderate(check.row, false, reason);
             hidden++;
           } catch {
             autoPaused = true;
@@ -387,4 +449,4 @@ async function scan({ github, context, core, now = Date.now(), autoSince = '',
   }
 }
 
-module.exports = { severeCopy, analyze, fingerprint, scan, query, items, prose };
+module.exports = { semanticAction, analyze, fingerprint, scan, query, items, prose };

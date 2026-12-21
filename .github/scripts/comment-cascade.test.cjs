@@ -16,7 +16,10 @@ function row(n) {
 }
 const entry = (number = 1) => ({ number, score: 3, at: now, reasons: ['same prose'], row: row(2), refs: [row(1)] });
 const decision = (verdict = 'duplicate', confidence = 0.98) =>
-  ({ verdict, confidence, prior: 0, quote: phrase, evidence: phrase });
+  ({ verdict, confidence, prior: 0, whole: verdict === 'duplicate', code: -1,
+    quote: phrase.slice(0, 16), evidence: phrase.slice(0, 16),
+    quote2: verdict === 'duplicate' ? phrase.slice(18) : '',
+    evidence2: verdict === 'duplicate' ? phrase.slice(18) : '' });
 function capture() {
   const log = [];
   return { log, warning(s) { log.push(s); }, summary: {
@@ -30,7 +33,7 @@ test('a third of a review may repeat another even without shared source location
   const earlier = { ...row(1), body: text.join(' ') };
   const later = { ...row(2), body: text.map((w, i) => i < 40 ? w : 'new' + i).join(' ') };
   const match = x => candidates({}, 1, [earlier, x], [], prose, 0, now);
-  assert.deepEqual(match(later)[0].reasons, ['shared wording']);
+  assert.deepEqual(match(later)[0].reasons, ['shared wording', 'substantial reply']);
   assert.equal(match({ ...later, commit: { oid: 'different' } }).length, 0);
   assert.equal(match({ ...later, body: '> ' + later.body }).length, 0);
   assert.equal(match({ ...later, isMinimized: true }).length, 0);
@@ -40,7 +43,7 @@ test('two separate votes, exact quotes and matching revisions are required', asy
   for (const [a, b, status] of [
     [decision('duplicate', 0.90), decision('duplicate', 0.95), 'likely duplicate'],
     [decision('duplicate', 0.89), decision(), 'check repeated'],
-    [decision(), decision('duplicate', 0.94), 'check repeated'],
+    [decision(), decision('duplicate', 0.89), 'inspect manually'],
     [decision(), decision('mixed'), 'retain new evidence'],
     [decision('conflict'), decision('conflict'), 'resolve conflicting claims'],
     [decision('compress'), decision('compress'), 'suggest a shorter version'],
@@ -111,9 +114,9 @@ test('only the configured HTTPS endpoint receives bounded tool-free Sonnet input
   assert.ok(!core.log.join(' ').includes('CANARY'));
 });
 
-test('scheduled, manual, partial and missing-key scans never write based on model output', async () => {
+test('scheduled audit, manual, partial and missing-key scans never write based on model output', async () => {
   const list = nodes => ({ nodes, totalCount: nodes.length });
-  const reviews = list([row(1), row(2)].map(r => ({ ...r, body: phrase.repeat(10) })));
+  const reviews = list([row(1), row(2)].map(r => ({ ...r, body: phrase.repeat(20) + r.id })));
   const pr = { state: 'OPEN', reviews, comments: list([]), reviewThreads: list([]) };
   for (const [mode, expected] of [['schedule', 2], ['disabled', 0], ['late', 0], ['partial', 0],
     ['inspect', 0], ['semantic', 2], ['missing', 0]]) {
@@ -150,7 +153,8 @@ test('discard extra fields, require exact evidence and keep model requests seria
     peak = Math.max(peak, ++active);
     await Promise.resolve();
     active--;
-    return { ...decision(), evidence_note: 'CANARY', evidence: data.target.text };
+    return { ...decision(), evidence_note: 'CANARY', evidence: data.target.text === phrase ?
+      phrase.slice(0, 16) : data.target.text };
   };
   const second = entry(2);
   second.row.body += ' not present in the previous review';
@@ -166,7 +170,7 @@ test('overlap mode keeps style warnings and spends only on comparisons', async (
   const reviews = [row(1), row(2), row(3)];
   reviews[0].body = 'z'.repeat(3000);
   reviews[1].body = '> first\n> second\n> third\n' + phrase;
-  reviews[2].body = reviews[0].body;
+  reviews[2].body = reviews[0].body + ' added';
   const pr = { state: 'OPEN', reviews: list(reviews), comments: list([]), reviewThreads: list([]) };
   const context = { eventName: 'schedule', ref: 'refs/heads/main', repo: { owner: 'x', repo: 'y' },
     payload: { repository: { default_branch: 'main' } } };
@@ -310,4 +314,35 @@ test('a broken Luna endpoint switches to bounded Sonnet review without acting on
   assert.equal(reviews, 8);
   assert.match(core.log.join(' '), /Luna paused/);
   assert.equal(results.filter(x => x.status.startsWith('deferred')).length, 4);
+});
+
+test('a broken comparison cannot erase a supported contribution or justify a fold', async () => {
+  const item = entry();
+  const ask = async () => ({ ...decision('mixed'), evidence: 'An invented comparison' });
+  const [r] = await triage([item], { screen: ask, review: ask }, capture());
+  assert.equal(r.status, 'retain, comparison unverified');
+  const [bad] = await triage([item], { review: async () => ({
+    ...decision('mixed'), quote: 'Not from this comment',
+  }) }, capture());
+  assert.equal(bad.status, 'unverified, inspect manually');
+});
+
+test('suggest trimming only the repeated part of a mixed review', async () => {
+  const quote = 'The default judge in the guide still points to the retired model.';
+  const item = entry();
+  item.row.body = quote + ' I also tested the fallback.';
+  item.refs[0].body = quote;
+  const [r] = await triage([item], {
+    screen: async () => ({ ...decision('compress'), quote, evidence: quote }),
+    review: async () => ({ ...decision('mixed'), quote, evidence: quote }),
+  }, capture());
+  assert.equal(r.status, 'suggest trimming repeated passage, keep new evidence');
+});
+
+test('quoted reviews with brief acknowledgments get link advice even when model evidence fails', async () => {
+  const item = entry();
+  item.reasons = ['quote needs permalink'];
+  item.row.body = ('> ' + phrase + '\n').repeat(4) + 'Thanks for running the tests!';
+  const [r] = await triage([item], { review: async () => decision() }, capture());
+  assert.equal(r.status, 'suggest a shorter quote, keep acknowledgment');
 });

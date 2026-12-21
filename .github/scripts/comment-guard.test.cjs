@@ -57,7 +57,7 @@ test('a genuine double post is audited by default and only the later copy is eli
 test('never automatically moderate different people, bots, edits, delayed copies or decisions', () => {
   for (const extra of [{ author: { login: 'other', __typename: 'User' } }, { author: null },
     { author: { login: 'writer', __typename: 'Bot' } }, { lastEditedAt: autoSince },
-    { createdAt: new Date(now).toISOString() }, { isMinimized: true }]) {
+    { createdAt: new Date(now + 31 * 60_000).toISOString() }, { isMinimized: true }]) {
     assert.ok(!analyze(pr([comment(1), comment(2, extra)])).some(x => x.reason === 'double post'));
   }
   const reviews = [comment(3, { state: 'APPROVED' }), comment(4, { state: 'CHANGES_REQUESTED' })];
@@ -270,40 +270,124 @@ test('third nonempty quote line requires a permalink outside the quoted material
   assert.deepEqual(check('x'.repeat(3000)), ['long prose']);
 });
 
-test('model folding needs opt-in, two grounded votes and an unchanged repost', async () => {
-  const modelSince = '2026-12-19T18:30:00Z';
-  const at = Date.parse(modelSince);
-  const initial = { ...pr([comment(1, { createdAt: new Date(at + 60_000).toISOString() }),
-    comment(2, { createdAt: new Date(at + 10 * 60_000).toISOString() })]),
-    author: { login: 'author' }, headRefOid: 'a'.repeat(40) };
-  const quote = 'Check the saved run again.';
-  const vote = { verdict: 'duplicate', confidence: 0.98, prior: 0, quote, evidence: quote };
+test('a long verbatim repost after two minutes needs no model calls', async () => {
+  const data = pr([comment(1), comment(2, { createdAt: new Date(now - 1000).toISOString() })]);
+  const h = harness([data, data]);
+  let calls = 0;
+  const ask = async () => { calls++; };
+  await h.run('owner', 'owner', { now: now + 30 * 60_000 - 1000, cascade: { screen: ask, ask } });
+  assert.equal(calls, 0);
+  assert.deepEqual(h.writes, [{ id: 2, reason: 'DUPLICATE' }]);
+});
+
+const sha = 'a'.repeat(40);
+const start = '2026-12-19T18:30:00Z';
+const original = ['On recovery pending jobs are lost.', 'Reading the partial result can break parsing.'];
+const rewrite = ['Restart skips outstanding work.', 'Consumers can observe incomplete JSON.'];
+
+function review(id, paragraphs) {
+  const submittedAt = new Date(Date.parse(start) + id * 300_000).toISOString();
+  return comment(id, {
+    submittedAt, createdAt: submittedAt, state: 'COMMENTED', comments: list([]), commit: { oid: sha },
+    author: { login: 'r' + id, __typename: 'User' },
+    url: 'https://github.com/x/adapters/pull/1#pullrequestreview-' + id,
+    body: paragraphs.map((s, i) => s + ' Details ' + (i ? 'on readers. ' : 'on workers. ').repeat(26)).join('\n\n'),
+  });
+}
+
+test('different wording can fold only with two consistent mappings and fresh GitHub evidence', async () => {
+  const vote = { verdict: 'duplicate', confidence: 0.93, prior: 0, whole: true, code: -1,
+    quote: rewrite[0], quote2: rewrite[1], evidence: original[0], evidence2: original[1] };
   const screen = async () => vote;
-  for (const mode of ['enable', 'off', 'manual', 'author', 'low', 'different', 'fallback', 'invalid',
-    'late', 'partial', 'edit', 'new commit', 'new reply', 'permission', 'hidden', 'closed', 'different author']) {
-    const before = structuredClone(initial);
-    if (mode === 'author') before.author.login = 'writer';
-    if (mode === 'different author') before.comments.nodes[1].author.login = 'another';
+  for (const mode of ['enable', 'off', 'manual', 'author', 'low', 'partial claim', 'fallback', 'invalid',
+    'late', 'partial', 'edit', 'new commit', 'new reply', 'permission', 'hidden', 'closed', 'same writer',
+    'vote', 'threads', 'wrong pair', 'same point', 'new test', 'stale sha']) {
+    const before = { ...pr([], [review(1, original), review(2, rewrite)]),
+      author: { login: 'author' }, headRefOid: sha };
+    const target = before.reviews.nodes[1];
+    if (mode === 'author') before.author.login = 'r2';
+    if (mode === 'same writer') target.author.login = 'r1';
+    if (mode === 'vote') target.state = 'APPROVED';
+    if (mode === 'threads') target.comments.totalCount = 1;
+    if (mode === 'stale sha') before.headRefOid = 'b'.repeat(40);
     const after = structuredClone(before);
-    if (mode === 'partial') after.reviews.totalCount = 1;
-    if (mode === 'edit') after.comments.nodes[0].body += ' correction';
+    if (mode === 'partial') after.reviews.totalCount = 3;
+    if (mode === 'edit') after.reviews.nodes[0].body += ' correction';
     if (mode === 'new commit') after.headRefOid = 'b'.repeat(40);
-    if (mode === 'new reply') after.comments = list([...after.comments.nodes, comment(3)]);
-    if (mode === 'permission') after.comments.nodes[1].viewerCanMinimize = false;
-    if (mode === 'hidden') after.comments.nodes[0].isMinimized = true;
+    if (mode === 'new reply') after.comments = list([comment(3)]);
+    if (mode === 'permission') after.reviews.nodes[1].viewerCanMinimize = false;
+    if (mode === 'hidden') after.reviews.nodes[0].isMinimized = true;
     if (mode === 'closed') after.state = 'CLOSED';
     const answer = { ...vote };
-    if (mode === 'low') answer.confidence = 0.979;
-    if (mode === 'different') answer.verdict = 'mixed';
+    if (mode === 'low') answer.confidence = 0.89;
+    if (mode === 'partial claim') answer.whole = false;
+    if (mode === 'wrong pair') [answer.evidence, answer.evidence2] = [answer.evidence2, answer.evidence];
+    if (mode === 'same point') answer.quote2 = answer.quote;
     if (mode === 'invalid') answer.quote = 'invented evidence';
+    if (mode === 'new test') Object.assign(answer, { verdict: 'mixed', whole: false, quote2: '', evidence2: '' });
     const options = {
-      now: at + 43 * 60_000,
-      modelSince: mode === 'off' ? '' : mode === 'late' ? autoSince : modelSince,
+      now: Date.parse(start) + 43 * 60_000,
+      modelSince: mode === 'off' ? '' : mode === 'late' ? autoSince : start,
       cascade: { screen: mode === 'fallback' ? undefined : screen, ask: async () => answer },
     };
     const h = harness([before, after], mode === 'manual' ?
       { number: '1', action: 'inspect', semantic: 'true' } : null, '');
     await h.run('owner', 'owner', options);
     assert.deepEqual(h.writes, mode === 'enable' ? [{ id: 2, reason: 'DUPLICATE' }] : [], mode);
+  }
+});
+
+test('an incorrect literal claim needs independent votes and the exact source line', async () => {
+  const evidence = 'MAX_RETRIES = 3';
+  const quote = 'MAX_RETRIES is set to 7.';
+  const vote = { verdict: 'false_claim', confidence: 0.95, prior: -1, whole: true,
+    code: 0, quote, quote2: '', evidence, evidence2: '' };
+  for (const mode of ['enable', 'unavailable', 'wrong SHA', 'partial line', 'same value', 'opinion',
+    'different topic', 'new check', 'reply', 'outdated', 'conflict']) {
+    const row = comment(1, { createdAt: new Date(Date.parse(start) + 60_000).toISOString(),
+      originalCommit: { oid: sha }, path: 'src/demo/config.py', originalLine: 1, outdated: false, body: quote });
+    if (mode === 'reply') row.replyTo = { id: 42 };
+    if (mode === 'outdated') row.outdated = true;
+    if (mode === 'new check') row.body += '\nI also found a rounding problem.';
+    if (mode === 'wrong SHA') row.originalCommit.oid = 'c'.repeat(40);
+    const data = { ...pr([], [], [row]), author: { login: 'author' }, headRefOid: sha };
+    const h = harness([data, data], null, '');
+    const graphql = h.github.graphql;
+    let codeCalls = 0;
+    h.github.graphql = async (q, args) => {
+      if (!q.includes('... on Blob')) return graphql(q, args);
+      codeCalls++;
+      for (const [, key] of q.matchAll(/\$(\w+):String!/g)) {
+        if (!args[key]) throw Error('Missing query variable ' + key);
+      }
+      if (mode === 'unavailable') throw Error('no file');
+      const text = mode === 'partial line' ? evidence + '0' : mode === 'different topic' ?
+        'MIN_RETRIES = 3' : mode === 'same value' ? 'MAX_RETRIES = 7' : evidence;
+      return { repository: { object: { isTruncated: false, isBinary: false, text } } };
+    };
+    const answer = { ...vote };
+    if (mode === 'opinion') Object.assign(answer, { verdict: 'judgment', code: -1, evidence: '' });
+    if (mode === 'conflict') Object.assign(answer, { verdict: 'conflict', code: -1, evidence: '' });
+    await h.run('owner', 'owner', { modelSince: start, now: Date.parse(start) + 43 * 60_000,
+      cascade: { screen: async () => vote, ask: async () => answer } });
+    assert.equal(codeCalls, 1);
+    assert.deepEqual(h.writes, mode === 'enable' ? [{ id: 1, reason: 'LOW_QUALITY' }] : [], mode);
+  }
+});
+
+test('only a standalone blanket inference with two high-confidence votes qualifies', async () => {
+  const claim = 'One mocked run proves that all 800 real tasks will pass.';
+  const vote = { verdict: 'judgment', confidence: 0.95, prior: -1, whole: true, code: -1,
+    quote: claim, quote2: '', evidence: '', evidence2: '' };
+  for (const mode of ['enable', 'partial', 'low', 'context', 'correction', 'invalid rollout']) {
+    const row = { ...review(1, []), body: claim };
+    if (mode === 'context') row.body += ' I also reproduced the stuck job.';
+    if (mode === 'correction') row.body = 'This reasoning is wrong. ' + claim;
+    const data = { ...pr([], [row]), author: { login: 'author' }, headRefOid: sha };
+    const answer = { ...vote, whole: mode !== 'partial', confidence: mode === 'low' ? 0.94 : 0.95 };
+    const h = harness([data, data], null, '');
+    await h.run('owner', 'owner', { modelSince: mode === 'invalid rollout' ? '' : start,
+      now: Date.parse(start) + 43 * 60_000, cascade: { screen: async () => vote, ask: async () => answer } });
+    assert.deepEqual(h.writes, mode === 'enable' ? [{ id: 1, reason: 'LOW_QUALITY' }] : [], mode);
   }
 });

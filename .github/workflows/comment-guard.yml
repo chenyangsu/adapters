@@ -51,7 +51,7 @@ jobs:
           MODEL_ENABLED: ${{ vars.COMMENT_GUARD_SONNET != 'off' && (github.event_name == 'schedule' || inputs.semantic) }}
           OVERLAP_ONLY: ${{ vars.COMMENT_GUARD_SONNET == 'overlap' }}
           LUNA_KEY: ${{ secrets.OPENAI_API_KEY }}
-          MODEL_SINCE: ${{ vars.COMMENT_GUARD_MODEL_FOLD_SINCE }}
+          MODEL_SINCE: ${{ vars.COMMENT_GUARD_SEMANTIC_SINCE }}
           MODEL_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MODEL_BASE: ${{ vars.ANTHROPIC_BASE_URL }}
           MODERATORS: ${{ vars.COMMENT_GUARD_MODERATORS }}
