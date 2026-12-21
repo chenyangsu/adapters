@@ -1,0 +1,55 @@
+name: Review comment guard
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+    inputs:
+      number:
+        description: PR number
+        required: true
+        type: string
+      url:
+        description: Exact comment permalink (empty for a PR scan)
+        type: string
+      action:
+        description: Inspect before confirming any change
+        type: choice
+        options: [inspect, DUPLICATE, LOW_QUALITY, restore]
+        default: inspect
+      token:
+        description: Confirmation fingerprint from the inspect summary
+        type: string
+
+concurrency:
+  group: review-comment-guard
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  check:
+    if: github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Check policy tests
+        run: node --test .github/scripts/comment-guard.test.cjs
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          MODERATORS: ${{ vars.COMMENT_GUARD_MODERATORS }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          AUTO_SINCE: ${{ vars.COMMENT_GUARD_DUPLICATES_SINCE }}
+        with:
+          script: |
+            await require('./.github/scripts/comment-guard.cjs').scan({
+              github, context, core, autoSince: process.env.AUTO_SINCE,
+              moderators: process.env.MODERATORS, triggeredBy: process.env.TRIGGERING_ACTOR
+            });
