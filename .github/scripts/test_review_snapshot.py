@@ -47,3 +47,21 @@ class Snapshot(unittest.TestCase):
             result=export(folder,[],pool,[],'2026-12-18')
             self.assertEqual(result['critical'][0]['criticalSince'],'2026-12-17')
             self.assertEqual(len((folder/'critical.csv').read_text().strip().split(',')),7)
+
+class Progress(unittest.TestCase):
+    def test_discussion_and_reminders_are_separate(self):
+        def page(nodes):
+            return dict(nodes=nodes,pageInfo=dict(hasNextPage=False))
+        def at(day):
+            return f"2026-12-{day:02}T17:00:00Z"
+        def note(day,body):
+            return dict(__typename="IssueComment",author=dict(login="peer",__typename="User"),createdAt=at(day),body=body)
+        pr=dict(author=dict(login="owner"),number=1,title="[WIP] demo",labels=page([]),
+                isDraft=True,createdAt=at(1),state="OPEN",closedAt=None,reviews=page([]),
+                timelineItems=page([dict(__typename="PullRequestCommit",commit=dict(committedDate=at(2))),
+                                    note(10,"private text"),note(12,"<!-- harbor-wip-check -->")]))
+        row=s.record("demo",pr,[("Owner",at(3)),("other",at(11))])
+        for key,day in dict(lastCommit=2,lastAuthor=3,lastReply=3,lastDiscussion=11,lastReminder=12,last=3).items():
+            self.assertEqual(row[key],s.stamp(at(day)))
+        self.assertEqual(row["rev"],[])
+        self.assertNotIn("private text",json.dumps(row))
