@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {source,collect,assess,run} = require('./feedback-context.cjs');
+const {source,collect,assess,run,commentLink,flagReason} = require('./feedback-context.cjs');
 const actor = {type:'User',id:17,login:'sample-name'};
 const trigger = {path:'.github/workflows/review-quality.yml',event:'issue_comment',
   display_title:'Feedback created 9 43',conclusion:'success',actor};
@@ -10,7 +10,7 @@ const mock = (comments=[],inline=[],reviews=[]) => ({
     get:async()=>({data:{user:{id:10}}})}},
   paginate:async (data,args)=>{assert.equal(args.issue_number || args.pull_number,9);return data;}
 });
-const result = {evidence:'static reasoning',contribution:'new finding',focus:'focused',next:'check technical premise'};
+const result = {concern:'none',evidence:'static reasoning',contribution:'new finding',focus:'focused',next:'check technical premise'};
 const response = (data=result,stop_reason='end_turn') => ({ok:true,json:async()=>({stop_reason,
   content:[{type:'thinking'},{type:'text',text:JSON.stringify(data)}]})});
 
@@ -90,6 +90,47 @@ test('no key means no inference. Raw output, keys and logins never enter the sum
   await run(args,'DUMMY_KEY','https://app.ppapi.ai/');
   assert.ok(output.includes('Claude Sonnet 5.5'));
   assert.match(output,/check technical premise/);
+  assert.doesNotMatch(output,/Low quality/);
   assert.doesNotMatch(output,/UNTRUSTED|DUMMY_KEY|somebody|sample-name/);
   assert.equal(f.mock.callCount(),1);
+});
+
+test('use the original GitHub anchor for each channel, including replies',()=>{
+  const repo={owner:'harbor-index',repo:'adapters'};
+  for (const [kind,anchor] of [['conversation','issuecomment-'],['inline','discussion_r'],['review','pullrequestreview-']]) {
+    assert.equal(commentLink(repo,{kind,number:9,id:43}),'https://github.com/harbor-index/adapters/pull/9#'+anchor+'43');
+  }
+});
+
+test('flag a concrete concern only with supporting signals, never a person or length alone',()=>{
+  const packet={target:{text:'check this',role:'same participant'},context:[{text:'earlier comment'}],
+    cues:['Long review (1000+ words)','Extended review table']};
+  const repeat={...result,concern:'repetition',focus:'check for repeated material',contribution:'possible overlap'};
+  const blocker={...result,concern:'unsupported blocker',evidence:'unclear'};
+  const table={...result,concern:'boilerplate',focus:'check prioritization',evidence:'unclear',contribution:'unclear'};
+  assert.match(flagReason(packet,repeat),/earlier feedback/);
+  assert.match(flagReason(packet,blocker),/technical basis/);
+  assert.match(flagReason(packet,table),/checklist/);
+  assert.equal(flagReason(packet,result),undefined);
+  assert.equal(flagReason({...packet,context:[]},repeat),undefined);
+  assert.equal(flagReason({...packet,cues:[]},table),undefined);
+  for (const change of [{role:'author'},{text:'[truncated]'}]) {
+    assert.equal(flagReason({...packet,target:{...packet.target,...change}},blocker),undefined);
+  }
+  for (const change of [{contribution:'discussion'},{contribution:'verification or follow-up'},
+      {next:'insufficient context'},{evidence:'static reasoning'}]) {
+    assert.equal(flagReason(packet,{...blocker,...change}),undefined);
+  }
+});
+
+test('link the marked message and show a fixed reason without quoting the reviewer',async t=>{
+  let output='';
+  const core={summary:{addRaw(s){output=s;return {write:async()=>{}}}}};
+  const context={repo:{owner:'test',repo:'sample'},payload:{workflow_run:trigger}};
+  t.mock.method(global,'fetch',async()=>response({...result,concern:'unsupported blocker',evidence:'unclear'}));
+  await run({github:mock([row]),context,core},'DUMMY_KEY','https://app.ppapi.ai');
+  assert.match(output,/Low quality · needs review/);
+  assert.match(output,/without a clear technical basis/);
+  assert.ok(output.includes('https://github.com/test/sample/pull/9#issuecomment-43'));
+  assert.doesNotMatch(output,/sample-name|somebody|DUMMY_KEY/);
 });

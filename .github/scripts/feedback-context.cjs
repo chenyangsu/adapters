@@ -2,6 +2,7 @@
 const {scan} = require('./feedback-signals.cjs');
 
 const checks = {
+  concern: ['none', 'repetition', 'unsupported blocker', 'boilerplate'],
   evidence: ['specific test or example', 'static reasoning', 'unclear', 'not applicable'],
   contribution: ['new finding', 'verification or follow-up', 'possible overlap', 'discussion', 'unclear'],
   focus: ['focused', 'check for repeated material', 'check prioritization', 'unclear'],
@@ -17,7 +18,13 @@ static reasoning. Do not claim to have tested code. Look for a concrete mechanis
 impact, reproduction or next step. For long reports and tables, ask what could be
 removed without changing the author's next action. Distinguish novel tests from
 repeated audits, low-impact nits and unsupported blockers. Length alone is not a fault.
-Use unclear when truncated context prevents a conclusion. Return only the requested fields.`;
+Use unclear when truncated context prevents a conclusion. Use concern=none by default.
+Set a concern only for substantive review feedback with a clear problem. Repetition
+requires an earlier matching finding in context and no independent verification.
+An unsupported blocker demands changes without a technical basis. Boilerplate is a
+large checklist obscuring the absence of actionable feedback. Never flag normal
+discussion, approvals, acknowledgements, or follow-ups for brevity or style.
+Return only the requested fields.`;
 
 function source(run) {
   // Treat even the run name as untrusted. It can only select IDs in this repo.
@@ -91,6 +98,33 @@ async function assess(packet,key,send=fetch) {
   return result;
 }
 
+function commentLink(repo, ref) {
+  const anchor = {conversation:'issuecomment-', inline:'discussion_r', review:'pullrequestreview-'}[ref.kind];
+  return 'https://github.com/'+repo.owner+'/'+repo.repo+'/pull/'+ref.number+'#'+anchor+ref.id;
+}
+
+function flagReason(packet,result) {
+  const {target,context} = packet;
+  if (target.role === 'author' || target.text.includes('[truncated]') ||
+      result.next === 'insufficient context' || result.contribution === 'discussion' ||
+      result.contribution === 'verification or follow-up') return;
+  if (result.concern === 'repetition' && result.contribution === 'possible overlap' &&
+      result.focus === 'check for repeated material' && context.length > 0 &&
+      result.evidence !== 'specific test or example') {
+    return 'Restates earlier feedback without adding verification';
+  }
+  if (result.concern === 'unsupported blocker' && result.evidence === 'unclear' &&
+      result.next === 'check technical premise') {
+    return 'Requests blocking changes without a clear technical basis';
+  }
+  if (result.concern === 'boilerplate' && result.focus === 'check prioritization' &&
+      result.evidence === 'unclear' && result.contribution !== 'new finding' &&
+      packet.cues.some(cue=>['Long review (1000+ words)','Extended review table',
+        'Long text with few concrete references'].includes(cue))) {
+    return 'Extensive checklist without a clear, actionable finding';
+  }
+}
+
 async function run({github,context,core},key=process.env.PP_API_KEY,base=process.env.REVIEW_GATEWAY) {
   const ref = source(context.payload.workflow_run);
   if (!ref) return;
@@ -107,11 +141,12 @@ async function run({github,context,core},key=process.env.PP_API_KEY,base=process
     const status = /^Model request failed, HTTP \d{3}$/.test(error.message) ? error.message : 'Invalid or incomplete response';
     return core.setFailed('Claude Sonnet 5.5 assessment unavailable. '+status+'. Check PP API model access and quota.');
   }
-  // Public repository. Only fixed vocabulary and a PR link can reach the summary.
-  const {owner,repo} = context.repo;
+  // Keep the model's raw output, handles and user-supplied URLs out of public Markdown.
+  const reason = flagReason(packet,result);
   await core.summary.addRaw([
     '## Feedback context · Claude Sonnet 5.5',
-    '[PR #'+ref.number+'](https://github.com/'+owner+'/'+repo+'/pull/'+ref.number+')',
+    '[PR #'+ref.number+' · Open original '+packet.target.kind+']('+commentLink(context.repo,ref)+')',
+    ...(reason ? ['', '**Low quality · needs review** — '+reason, ''] : []),
     '- Evidence — '+result.evidence,
     '- Contribution — '+result.contribution,
     '- Focus — '+result.focus,
@@ -120,4 +155,4 @@ async function run({github,context,core},key=process.env.PP_API_KEY,base=process
   ].join('\n')).write();
 }
 
-module.exports = {source,collect,assess,run};
+module.exports = {source,collect,assess,run,commentLink,flagReason};

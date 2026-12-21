@@ -4,7 +4,7 @@ New and edited PR conversations, inline comments, replies and submitted reviews
 refresh the current PR. Deletions refresh the remaining messages. The initial
 push, daily and manual runs cover all PRs including closed, draft and WIP.
 Fork event approval rules may delay a refresh. Deleted text is unavailable.
-The public summary reports aggregate counts only for the new checks.
+The rule scan reports aggregate counts. The separate model step links to individual feedback.
 
 A shared passage is at least 35 consecutive normalized words in different PRs
 in this repository. This comparison runs on full sweeps only. Tool mentions
@@ -43,7 +43,7 @@ mentions are masked, but identifying details may remain. The model gets
 no tools, code checkout or independent test
 results. A reported reproduction still needs verification against the revision.
 
-See Actions → Feedback context → Summary for a PR link and fixed categories
+See Actions → Feedback context → Summary for a direct comment link and fixed categories
 covering evidence, contribution, focus and a suggested check. Public runs can
 be correlated with comments. No raw output, names, excerpts or personal
 ratings are printed by the model step. Check the original discussion before
@@ -51,6 +51,23 @@ drawing conclusions. A failed API call produces no assessment.
 After merge, check the first eligible Feedback context run for the four fields
 and confirm model usage in PP API. A 401 or 403 warrants checking the token and
 model permissions. A 429 warrants checking quota and rate limits.
+
+### Comment-level review flag
+
+A **Low quality · needs review** marker in the public Actions summary asks a
+maintainer to check one message. It links to that message and gives a fixed
+reason. It does not label the whole PR, edit or hide feedback, post a reply,
+or affect credit. Old runs are snapshots. Check the latest text before acting.
+
+A model concern must agree with other signals from the same assessment.
+
+- Repetition requires prior context, overlap and repetitive material without a new test or example.
+- An unsupported blocker requires unclear evidence and a technical premise worth checking.
+- Boilerplate requires a length or table cue, poor prioritization, unclear evidence and no new finding.
+
+PR author messages, ordinary discussion, verification follow-ups, truncated targets and
+insufficient context do not qualify. Length, style and AI mentions alone never qualify.
+Historical rule scans do not apply this marker.
 
 ## Existing peer review report
 
