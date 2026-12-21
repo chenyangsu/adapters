@@ -1,0 +1,88 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {source,collect,assess,run} = require('./feedback-context.cjs');
+const actor = {type:'User',id:17,login:'sample-name'};
+const trigger = {path:'.github/workflows/review-quality.yml',event:'issue_comment',
+  display_title:'Feedback created 9 43',conclusion:'success',actor};
+const row = {id:43,user:actor,body:'@somebody please check https://example.org',created_at:'01'};
+const mock = (comments=[],inline=[],reviews=[]) => ({
+  rest:{issues:{listComments:comments},pulls:{listReviewComments:inline,listReviews:reviews,
+    get:async()=>({data:{user:{id:10}}})}},
+  paginate:async (data,args)=>{assert.equal(args.issue_number || args.pull_number,9);return data;}
+});
+const result = {evidence:'static reasoning',contribution:'new finding',focus:'focused',next:'check technical premise'};
+const response = (data=result,status='completed') => ({ok:true,json:async()=>({status,
+  output:[{type:'reasoning'},{type:'message',content:[{type:'output_text',text:JSON.stringify(data)}]}]})});
+
+test('allow only a successful upstream feedback event with numeric IDs and a human actor',()=>{
+  assert.equal(source(trigger).kind,'conversation');
+  for (const change of [{event:'schedule'},{event:'push'},{event:'workflow_dispatch'},
+    {actor:{type:'Bot',id:1}},{path:'fork.yml'},{conclusion:'failure'},
+    ...['deleted 9 43','dismissed 9 43','created 0 43','created 9 43; echo','submitted 9 43'].map(s=>({display_title:'Feedback '+s}))]) {
+    assert.equal(source({...trigger,...change}),undefined);
+  }
+});
+
+test('select exactly the changed comment and omit handles, links and other authorship fields',async()=>{
+  const ref = source(trigger);
+  const p = await collect(mock([row]),{},ref);
+  assert.equal(p.target.text,'[mention] please check [link]');
+  assert.doesNotMatch(JSON.stringify(p),/sample-name|example.org|somebody/);
+  for (const change of [{user:{...actor,id:7}},{user:{...actor,type:'Bot'}},{body:' '},{id:44}]) {
+    assert.equal(await collect(mock([{...row,...change}]),{},ref),undefined);
+  }
+});
+
+test('inline edits, replies and submitted reviews include relevant PR context and bounded long text',async()=>{
+  const ref = source({...trigger,event:'pull_request_review_comment',display_title:'Feedback edited 9 43'});
+  const parent = {...row,id:42,body:'original thread'};
+  const notes = [parent,{...row,in_reply_to_id:42}];
+  const p = await collect(mock([],notes),{},ref);
+  assert.equal(p.target.kind,'reply');
+  assert.equal(p.context[0].text,'original thread');
+  assert.equal((await collect(mock([],[row]),{},ref)).target.kind,'inline');
+  const review = {...row,submitted_at:'02',body:'check '.repeat(4000)+'end'};
+  const r = source({...trigger,event:'pull_request_review',display_title:'Feedback submitted 9 43'});
+  const full = await collect(mock([],[{...parent,pull_request_review_id:43}], [review]),{},r);
+  assert.ok(full.cues.includes('Long review (1000+ words)'));
+  assert.ok(full.target.text.length < 16100 && full.target.text.endsWith('end'));
+  assert.equal(full.context[0].text,'original thread');
+  for (const state of ['DISMISSED','PENDING']) {
+    assert.equal(await collect(mock([],[],[{...review,state}]),{},r),undefined);
+  }
+});
+
+test('one bounded, tool-free model request and no fallback for invalid results',async()=>{
+  let calls = 0;
+  assert.deepEqual(await assess({target:'test'},'mock',async(url,options)=>{
+    calls++;
+    assert.equal(url,'https://app.ppapi.ai/v1/responses');
+    const req=JSON.parse(options.body);
+    assert.equal(req.model,'gpt-6-astra');
+    assert.equal(req.store,false);
+    assert.equal(req.tools,undefined);
+    assert.equal(req.text.format.strict,true);
+    return response();
+  }),result);
+  assert.equal(calls,1);
+  for (const bad of [response({...result,focus:'user text'}),response(result,'incomplete'),{ok:false,status:429}]) {
+    await assert.rejects(assess({},'mock',async()=>bad));
+  }
+});
+
+test('no key means no inference. Raw output, keys and logins never enter the summary',async t=>{
+  let output='';
+  const core={warning:x=>{output=x;},summary:{addRaw(s){output=s;return {write:async()=>{}}}}};
+  const context={repo:{owner:'test',repo:'sample'},payload:{workflow_run:trigger}};
+  const args={core,context,github:mock([row])};
+  const f=t.mock.method(global,'fetch',async()=>response({...result,extra:'UNTRUSTED'}));
+  await run(args,'');
+  assert.match(output,/missing/);
+  assert.equal(f.mock.callCount(),0);
+  await run(args,'DUMMY_KEY','https://app.ppapi.ai.example.org');
+  assert.equal(f.mock.callCount(),0);
+  await run(args,'DUMMY_KEY','https://app.ppapi.ai/');
+  assert.match(output,/check technical premise/);
+  assert.doesNotMatch(output,/UNTRUSTED|DUMMY_KEY|somebody|sample-name/);
+  assert.equal(f.mock.callCount(),1);
+});

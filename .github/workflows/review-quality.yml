@@ -1,4 +1,5 @@
 name: Review quality
+run-name: Feedback ${{ github.event.action || github.event_name }} ${{ github.event.pull_request.number || (github.event.issue.pull_request && github.event.issue.number) || 0 }} ${{ github.event.comment.id || github.event.review.id || 0 }}
 on:
   issue_comment:
     types: [created, edited, deleted]
@@ -30,7 +31,7 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           sparse-checkout: .github/scripts
-      - run: node --test .github/scripts/review-quality.test.cjs .github/scripts/feedback-signals.test.cjs
+      - run: node --test .github/scripts/review-quality.test.cjs .github/scripts/feedback-signals.test.cjs .github/scripts/feedback-context.test.cjs
       - run: python3 -m unittest discover -s .github/scripts -p 'test_review_semantics.py'
       - uses: actions/github-script@v9
         with:

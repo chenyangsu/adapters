@@ -11,7 +11,46 @@ in this repository. This comparison runs on full sweeps only. Tool mentions
 and long passages with few technical references are prompts for manual review.
 Common checklists, quotations and routine replies can match. These checks
 cannot identify AI authorship or verify whether a claimed test actually ran.
-No external model or API key is used. No credit or merge decisions are made.
+These rule checks do not need an API key. No credit or merge decisions are made.
+
+## Feedback context on new and edited messages
+
+After Review quality succeeds, Feedback context uses the default branch and
+fetches the current message from GitHub. It checks the upstream workflow path,
+event, numeric IDs, PR membership and author. It never reads fork artifacts
+or executes a PR checkout. GitHub can delay or restrict runs on forks.
+
+This check uses the existing adapter bot's PP API credential only when
+`ANTHROPIC_BASE_URL` is exactly `https://app.ppapi.ai` (optional trailing slash).
+The only model destination is `https://app.ppapi.ai/v1/responses`. The
+`ANTHROPIC_API_KEY` secret must be a PP API token with access to
+[`gpt-6-astra`](https://www.ppapi.ai/openai/gpt-6-astra). If the host changes or
+the secret is missing, inference is skipped with a warning. There is no fallback
+to another provider. The existing Claude adapter review stays unchanged.
+Disable Feedback context to pause spending.
+
+Each eligible event can make one paid Responses API call, including edits
+and reruns. Public comments can trigger costs. Monitor project usage and set
+provider limits before enabling. No model call runs for historical sweeps,
+bots, blank feedback, deleted messages or dismissed reviews. Conversation,
+inline, reply and review text are eligible on draft and WIP PRs too. Text
+edited by someone other than its author is skipped. Rapid edits can cause
+more than one check of the latest version.
+
+PP API receives up to 16,000 characters of the target and six 1,000-character
+context excerpts with role labels, length and rule signals. Links and direct
+mentions are masked, but identifying details may remain. Requests set
+`store: false`. The model gets no tools, code checkout or independent test
+results. A reported reproduction still needs verification against the revision.
+
+See Actions → Feedback context → Summary for a PR link and fixed categories
+covering evidence, contribution, focus and a suggested check. Public runs can
+be correlated with comments. No raw output, names, excerpts or personal
+ratings are printed by the model step. Check the original discussion before
+drawing conclusions. A failed API call produces no assessment.
+After merge, check the first eligible Feedback context run for the four fields
+and confirm model usage in PP API. A 401 or 403 warrants checking the token and
+model permissions. A 429 warrants checking quota and rate limits.
 
 ## Existing peer review report
 
