@@ -1,0 +1,143 @@
+name: Adapter oracle pilot
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  request:
+    if: github.event.issue.pull_request && !github.event.repository.private && startsWith(github.event.comment.body, '/check-adapter-oracle')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    outputs:
+      approved: ${{ steps.request.outputs.approved }}
+      datasetNumber: ${{ steps.request.outputs.datasetNumber }}
+      resolve: ${{ steps.request.outputs.resolve }}
+      name: ${{ steps.request.outputs.name }}
+      sha: ${{ steps.request.outputs.sha }}
+      dataset: ${{ steps.request.outputs.dataset }}
+      choices: ${{ steps.request.outputs.choices }}
+      baseline: ${{ steps.request.outputs.baseline }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        id: request
+        env:
+          ALLOW_RESOLUTION: ${{ vars.ORACLE_ALLOW_RESOLUTION }}
+        with:
+          script: |
+            await require('./.github/scripts/oracle-request.cjs').handle({ github, context, core })
+
+  suggest:
+    name: Find generation arguments and scoring rules
+    needs: request
+    if: needs.request.outputs.sha != '' && github.run_attempt == 1 && needs.request.outputs.approved == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        env:
+          HEAD_SHA: ${{ needs.request.outputs.sha }}
+          ADAPTER: ${{ needs.request.outputs.name }}
+          DATASET_NUMBER: ${{ needs.request.outputs.datasetNumber }}
+          CHOICES: ${{ needs.request.outputs.choices }}
+          ORACLE_HINT_MODEL: ${{ vars.ORACLE_HINT_MODEL }}
+          ORACLE_HINT_KEY: ${{ vars.ORACLE_HINT_ENABLED == 'true' && secrets.ORACLE_HINT_KEY || '' }}
+        with:
+          script: |
+            await require('./.github/scripts/oracle-hint.cjs').recommend({ github, core })
+
+  oracle:
+    name: Collect oracle evidence
+    needs: request
+    if: needs.request.outputs.approved != '' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 135
+    permissions: {}
+    env:
+      REVIEW_OPTIONS: ${{ needs.request.outputs.approved }}
+      APPROVED_RESOLUTION: ${{ needs.request.outputs.resolve }}
+      ADAPTER: ${{ needs.request.outputs.name }}
+      HEAD_SHA: ${{ needs.request.outputs.sha }}
+      DATA_SHA: ${{ needs.request.outputs.dataset }}
+      REGISTRY_BASELINE: ${{ needs.request.outputs.baseline }}
+    steps:
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - name: Fetch public inputs by commit
+        run: |
+          mkdir evidence
+          git init -q trusted
+          git -C trusted fetch --depth=1 --no-tags --filter=blob:none \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C trusted archive "$GITHUB_SHA" scripts | tar -xf -
+          git init -q source
+          git -C source fetch --depth=1 --no-tags --filter=blob:none \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$HEAD_SHA"
+          git -C source archive "$HEAD_SHA" "src/$ADAPTER" | tar -x -C source
+          if [ -n "$DATA_SHA" ]; then
+            git init -q dataset
+            git -C dataset fetch --depth=1 --no-tags --filter=blob:none \
+              https://github.com/harbor-framework/harbor-datasets.git "$DATA_SHA"
+          fi
+          python -m pip install harbor
+      - name: Generate from the PR in a disposable container
+        shell: bash
+        timeout-minutes: 15
+        run: |
+          env -i HOME="$HOME" PATH="$PATH" REVIEW_OPTIONS="$REVIEW_OPTIONS" HEAD_SHA="$HEAD_SHA" APPROVED_RESOLUTION="$APPROVED_RESOLUTION" \
+            python scripts/oracle_check.py --out evidence generate \
+            --project "source/src/$ADAPTER" --tasks generated 2>&1 | sed 's/^/generate | /'
+      - name: Check the runtime, compare files and record the selection
+        run: |
+          python scripts/oracle_check.py --out evidence plan --project "source/src/$ADAPTER" \
+            --sha "$HEAD_SHA" --dataset-sha "$DATA_SHA" --repo dataset \
+            --version "$(harbor --version)" --tasks generated --selected selected
+      - name: Try negative controls with the ordinary verifier
+        shell: bash
+        timeout-minutes: 15
+        run: |
+          env -i HOME="$HOME" PATH="$PATH" PYTHONPATH="$PWD/scripts" NO_COLOR=1 TERM=dumb \
+            timeout --kill-after=30s 14m python scripts/oracle_check.py --out evidence controls \
+            --selected selected --jobs jobs 2>&1 | sed 's/^/control | /'
+      - name: Run reference answers without retries
+        run: |
+          env -i HOME="$HOME" PATH="$PATH" NO_COLOR=1 TERM=dumb \
+            timeout --kill-after=30s 85m harbor run -p selected -a oracle -n 2 -r 0 \
+            --jobs-dir jobs --job-name pilot --quiet > harbor.log 2>&1 || {
+              tail -40 harbor.log | sed 's/^/harbor | /'
+              exit 1
+            }
+      - name: Account for every selected task, including interrupted trials
+        if: always()
+        run: |
+          if [ ! -f evidence/plan.json ]; then
+            echo "No oracle plan. Check the fetch, generation and validation steps." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          status=0
+          python scripts/oracle_check.py --out evidence report --job jobs/pilot --controls || status=$?
+          cat evidence/summary.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: oracle-evidence
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn
