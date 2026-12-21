@@ -122,4 +122,4 @@ async function sync({github, context}) {
     if (missing.length) await github.rest.issues.addLabels({...repo, issue_number: pr.number, labels: missing});
   }
 }
-module.exports = {desiredLabels, sync, managed, color};
+module.exports = {CORE, ready, desiredLabels, sync, managed, color};
