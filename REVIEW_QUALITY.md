@@ -1,4 +1,19 @@
-# Review quality
+# Feedback checks
+
+New and edited PR conversations, inline comments, replies and submitted reviews
+refresh the current PR. Deletions refresh the remaining messages. The initial
+push, daily and manual runs cover all PRs including closed, draft and WIP.
+Fork event approval rules may delay a refresh. Deleted text is unavailable.
+The public summary reports aggregate counts only for the new checks.
+
+A shared passage is at least 35 consecutive normalized words in different PRs
+in this repository. This comparison runs on full sweeps only. Tool mentions
+and long passages with few technical references are prompts for manual review.
+Common checklists, quotations and routine replies can match. These checks
+cannot identify AI authorship or verify whether a claimed test actually ran.
+No external model or API key is used. No credit or merge decisions are made.
+
+## Existing peer review report
 
 Open Actions → Review quality → Summary. Submitted, edited and dismissed reviews
 refresh one PR. The daily 08:43 UTC scan, initial push and manual runs cover

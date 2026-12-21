@@ -1,5 +1,9 @@
 name: Review quality
 on:
+  issue_comment:
+    types: [created, edited, deleted]
+  pull_request_review_comment:
+    types: [created, edited, deleted]
   pull_request_review:
     types: [submitted, edited, dismissed]
   schedule:
@@ -10,21 +14,27 @@ on:
     paths:
       - .github/workflows/review-quality.yml
       - .github/scripts/review-quality.cjs
+      - .github/scripts/feedback-signals.cjs
 permissions:
   contents: read
   pull-requests: read
+  issues: read
 jobs:
   report:
+    if: github.event_name != 'issue_comment' || github.event.issue.pull_request != null
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v6
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           sparse-checkout: .github/scripts
-      - run: node --test .github/scripts/review-quality.test.cjs
+      - run: node --test .github/scripts/review-quality.test.cjs .github/scripts/feedback-signals.test.cjs
       - uses: actions/github-script@v9
         with:
           script: |
-            await require('./.github/scripts/review-quality.cjs').report({github, context, core});
+            await require('./.github/scripts/feedback-signals.cjs').feedback({github, context, core});
+            if (!context.payload.issue && !context.payload.comment) {
+              await require('./.github/scripts/review-quality.cjs').report({github, context, core});
+            }
