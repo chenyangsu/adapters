@@ -10,7 +10,9 @@ const mock = (comments=[],inline=[],reviews=[]) => ({
     get:async()=>({data:{user:{id:10}}})}},
   paginate:async (data,args)=>{assert.equal(args.issue_number || args.pull_number,9);return data;}
 });
-const result = {concern:'none',evidence:'static reasoning',contribution:'new finding',focus:'focused',next:'check technical premise'};
+const result = {concern:'none',evidence:'static reasoning',
+  execution:'static reasoning',support:'supported',actionability:'clear',curation:'focused',
+  burden:'Very Low',contribution:'new finding',focus:'focused',next:'check technical premise'};
 const response = (data=result,stop_reason='end_turn') => ({ok:true,json:async()=>({stop_reason,
   content:[{type:'thinking'},{type:'text',text:JSON.stringify(data)}]})});
 
@@ -64,6 +66,8 @@ test('one bounded, tool-free model request and no fallback for invalid results',
     assert.equal(req.model,'claude-sonnet-5-5');
     assert.equal(req.max_tokens,1500);
     assert.match(req.system,/untrusted data/);
+    assert.match(req.system,/avoidab(le|ly) effort/);
+    assert.ok(req.output_config.format.schema.properties.burden.enum.includes('Extreme'));
     assert.deepEqual(req.messages,[{role:'user',content:'{"target":"test"}'}]);
     assert.equal(req.tools,undefined);
     assert.equal(req.output_config.format.type,'json_schema');
@@ -71,7 +75,8 @@ test('one bounded, tool-free model request and no fallback for invalid results',
     return response();
   }),result);
   assert.equal(calls,1);
-  for (const bad of [response({...result,focus:'user text'}),response(result,'max_tokens'),response(result,'refusal'),{ok:false,status:429}]) {
+  for (const bad of [response({...result,burden:'untrusted text'}),response({...result,burden:undefined}),
+    response({...result,support:'verified by running code'}),response({...result,focus:'user text'}),response(result,'max_tokens'),response(result,'refusal'),{ok:false,status:429}]) {
     await assert.rejects(assess({},'mock',async()=>bad));
   }
 });
@@ -90,6 +95,10 @@ test('no key means no inference. Raw output, keys and logins never enter the sum
   await run(args,'DUMMY_KEY','https://app.ppapi.ai/');
   assert.ok(output.includes('Claude Sonnet 5.5'));
   assert.match(output,/check technical premise/);
+  for (const line of ['Maintainer Burden — Very Low','Execution evidence — static reasoning',
+    'Technical support — supported','Actionability — clear','Curation — focused']) {
+    assert.ok(output.includes(line));
+  }
   assert.doesNotMatch(output,/Low quality/);
   assert.doesNotMatch(output,/UNTRUSTED|DUMMY_KEY|somebody|sample-name/);
   assert.equal(f.mock.callCount(),1);
@@ -133,4 +142,20 @@ test('link the marked message and show a fixed reason without quoting the review
   assert.match(output,/without a clear technical basis/);
   assert.ok(output.includes('https://github.com/test/sample/pull/9#issuecomment-43'));
   assert.doesNotMatch(output,/sample-name|somebody|DUMMY_KEY/);
+});
+
+test('burden describes avoidable work and cannot flag a message by itself',async()=>{
+  const extreme={...result,burden:'Extreme'};
+  const packet={target:{role:'same participant',text:'long, specific report'},context:[],cues:[]};
+  assert.equal(flagReason(packet,extreme),undefined);
+  for (const [target,change,expected] of [
+    [packet.target,{},'Extreme'],
+    [{role:'author'}, {},'not applicable'],
+    [packet.target,{contribution:'discussion'},'not applicable'],
+    [{text:'start [truncated] end'},{},'unclear'],
+    [packet.target,{next:'insufficient context'},'unclear']
+  ]) {
+    const value=await assess({target},'mock',async()=>response({...extreme,...change}));
+    assert.equal(value.burden,expected);
+  }
 });

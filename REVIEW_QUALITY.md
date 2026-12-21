@@ -44,13 +44,30 @@ no tools, code checkout or independent test
 results. A reported reproduction still needs verification against the revision.
 
 See Actions → Feedback context → Summary for a direct comment link and fixed categories
-covering evidence, contribution, focus and a suggested check. Public runs can
+covering the five dimensions below, evidence, contribution, focus and a suggested check. Public runs can
 be correlated with comments. No raw output, names, excerpts or personal
 ratings are printed by the model step. Check the original discussion before
 drawing conclusions. A failed API call produces no assessment.
-After merge, check the first eligible Feedback context run for the four fields
+After merge, check the first eligible Feedback context run for these fields
 and confirm model usage in PP API. A 401 or 403 warrants checking the token and
 model permissions. A 429 warrants checking quota and rate limits.
+
+### How to read a feedback assessment
+
+| Dimension | What the model can assess from the message and nearby discussion |
+| --- | --- |
+| Execution evidence | A reported run with a result, static reasoning, or unclear evidence. |
+| Technical support | A mechanism, impact and example, or a contradiction visible in context. Check the code to establish accuracy. |
+| Actionability | Whether the author can tell what to do next. |
+| Curation | Whether the comment prioritizes findings or repeats unfiltered material. This cannot establish AI use. |
+| Maintainer Burden | Avoidable time spent reading, sorting and verifying claims. Necessary work to fix real bugs is excluded. |
+
+Burden runs from **Very Low** (immediately usable) through **Low** (little sorting),
+**Low-Medium** (some optional noise), **Medium** (needs trimming), **High** (extensive
+triage), **Very High** (noise obscures findings) and **Extreme** (almost a full
+re-audit). Routine discussion and author updates receive **not applicable**.
+Truncated feedback and insufficient context receive **unclear**. A long, useful
+review can have very low burden. Burden alone never triggers a quality flag.
 
 ### Comment-level review flag
 
@@ -101,7 +118,7 @@ and signal counts. No submitted code, commands or review text are executed.
 
 ## Private local model pass
 
-The event workflow counts long reviews, extended tables and explicit references to earlier feedback. These are reading workload cues. A table, second opinion or detailed report can be useful. The public workflow runs offline tests of the model interface and never publishes individual judgments.
+The event workflow counts long reviews, extended tables and explicit references to earlier feedback. These are reading workload cues. A table, second opinion or detailed report can be useful. The daily scan publishes aggregate counts. The separate Feedback context summary covers individual messages.
 
 For private semantic review, run the following locally with GitHub CLI and Ollama serving qwen3:4b on loopback. Replace OWNER/REPO and the PR numbers. The output path must be new.
 
