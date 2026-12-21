@@ -16,6 +16,10 @@ on:
         type: choice
         options: [inspect, DUPLICATE, LOW_QUALITY, restore]
         default: inspect
+      semantic:
+        description: Include model checks when inspecting a whole PR
+        type: boolean
+        default: false
       token:
         description: Confirmation fingerprint from the inspect summary
         type: string
@@ -33,7 +37,7 @@ jobs:
   check:
     if: github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -41,15 +45,27 @@ jobs:
           persist-credentials: false
           sparse-checkout: .github/scripts
       - name: Check policy tests
-        run: node --test .github/scripts/comment-guard.test.cjs
+        run: node --test .github/scripts/comment-*.test.cjs
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
+          MODEL_ENABLED: ${{ vars.COMMENT_GUARD_SONNET != 'off' && (github.event_name == 'schedule' || inputs.semantic) }}
+          OVERLAP_ONLY: ${{ vars.COMMENT_GUARD_SONNET == 'overlap' }}
+          LUNA_KEY: ${{ secrets.OPENAI_API_KEY }}
+          MODEL_SINCE: ${{ vars.COMMENT_GUARD_MODEL_FOLD_SINCE }}
+          MODEL_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MODEL_BASE: ${{ vars.ANTHROPIC_BASE_URL }}
           MODERATORS: ${{ vars.COMMENT_GUARD_MODERATORS }}
           TRIGGERING_ACTOR: ${{ github.triggering_actor }}
           AUTO_SINCE: ${{ vars.COMMENT_GUARD_DUPLICATES_SINCE }}
         with:
           script: |
             await require('./.github/scripts/comment-guard.cjs').scan({
+              cascade: process.env.MODEL_ENABLED === 'true' && {
+                openaiKey: process.env.LUNA_KEY,
+                key: process.env.MODEL_KEY, base: process.env.MODEL_BASE,
+                overlapOnly: process.env.OVERLAP_ONLY === 'true'
+              },
               github, context, core, autoSince: process.env.AUTO_SINCE,
+              modelSince: process.env.MODEL_SINCE,
               moderators: process.env.MODERATORS, triggeredBy: process.env.TRIGGERING_ACTOR
             });

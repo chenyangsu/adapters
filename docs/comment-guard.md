@@ -4,7 +4,7 @@ The guard helps maintainers compare reviews and follow up on reports. It runs af
 
 ## Contributors
 
-Read the existing discussion before posting. If a problem is already covered, reply in that thread with the smallest new piece of evidence. For a new problem, name the revision and the failing task or code path. Include what happened, what you expected, and what would show that it is fixed. Link long logs and put optional details under a collapsed heading. The same advice applies to authors replying to feedback.
+Read the existing discussion before posting. If a problem is already covered, reply in that thread with the smallest new piece of evidence. For a new problem, name the revision and the failing task or code path. Include what happened, what you expected, and what would show that it is fixed. Quote at most two nonempty lines relevant to the point. For longer context, paste the original comment permalink outside the quote and trim the excerpt. Link long logs and put optional details under a collapsed heading. The same advice applies to authors replying to feedback.
 
 If a comment needs attention, start a new comment in the PR conversation. The reason may span multiple lines. Replace the example with the copied permalink and a concrete reason of at least 12 characters.
 
@@ -16,11 +16,50 @@ Reports are public. For sensitive concerns or an appeal, contact a maintainer pr
 
 Open **Actions → Review comment guard → Summary**. The scheduled run checks up to 100 recently updated open PRs every 30 minutes with a 90-minute lookback. Overlapping runs can show the same finding. GitHub can delay scheduled jobs. A PR timestamp alone may miss edits or review activity. For a missed report or an older PR, use **Run workflow** on the default branch, select **inspect**, enter the PR number and leave the URL empty.
 
-The scan reads the last 100 conversation comments, 100 formal reviews, and 60 inline threads with their last 20 comments. A warning identifies partial windows. Read older or missing threads on GitHub. The scan does not publish replies, use a model, download PR code, change a label, or infer authorship.
+The scan reads the last 100 conversation comments, 100 formal reviews, and 60 inline threads with their last 20 comments. A warning identifies partial windows. Read older or missing threads on GitHub. The scan does not publish replies, download PR code, change a label, or infer authorship.
 
-1. **Reports and revisions.** Check what was visible at the time. A declared SHA can differ from the submitted revision after a concurrent push. Compare both before asking for a correction. When a bot report follows approved reviews by three distinct visible accounts on the same revision, compare the scope of their checks. These are historical events and may include maintainers or superseded approvals. Use the existing review labels for the actual queue. A top-level reply linking two distinct discussions on one other PR in this repository may be in the wrong thread. Check the destination before asking the writer to cross-link it.
-2. **Overlaps.** The summary links the earlier reference with the most shared line locations on the same commit. The matcher uses base filenames and up to 11 lines per range, so directory collisions are possible. A quotation longer than half the body and at least 2,000 characters is a candidate for a permalink. Reused prose and location matches are navigation aids. Retain independent reproductions, corrections and evidence about different failure modes.
-3. **Reading load.** The collapsed list flags approximately 5,000 or more prose characters after removing simple block quotes, commands and fenced logs. This is a prompt to look for a shorter summary. Length, tone and formatting alone never justify hiding feedback.
+## Model checks
+
+The scheduled workflow starts after merge to the default branch. It runs in audit mode unless you enable a folding rule below. Use **Run workflow → inspect → Include model checks** to check a whole PR. Single-comment inspection and manual moderation never call models.
+
+- Configure `OPENAI_API_KEY` for `gpt-6-luna` on the [Responses API](https://developers.openai.com/api/docs/models/gpt-6-luna). Requests set `store: false`.
+- Configure `ANTHROPIC_API_KEY` for `claude-sonnet-5-5` on the [Messages API](https://platform.claude.com/docs/en/api/messages/create). If set, the `ANTHROPIC_BASE_URL` variable must be an approved HTTPS gateway prefix without the final `/v1/messages`. The gateway must support `output_config.format`.
+- Without the Luna key the workflow sends up to eight candidates directly to Sonnet for inspection only. Without the Sonnet key it runs rules only. Check the summary for missing credentials, incomplete evidence and deferred reviews.
+- Set the variable `COMMENT_GUARD_SONNET=off` to disable both models, or `overlap` to skip model calls for length and quote warnings alone. Confirm both destinations and set provider spending limits before rollout.
+
+### Which comments get compared
+
+The workflow looks at top-level posts, review bodies and inline comments from visible user accounts, including PR authors. It excludes pending reviews, minimized targets and bots. A GitHub Actions bot post beginning with `Adapter review of commit` followed by 40 lowercase hex digits can be used as evidence. Only distinct reasons on the same URL add points. Higher totals go first, then more recent signals. A single scored reason qualifies. Scores allocate calls and never measure contribution.
+
+| Points | Condition |
+| --- | --- |
+| 6 | First valid report for a visible comment on this PR. A different account must paste the exact permalink followed by at least 12 trimmed characters. No self-reports or votes by repeated reporting. The target goes to triage. |
+| 4 | The same writer revisits an open checklist. Require at least three list or table lines and a phrase such as “still open” or “following up”. Both messages must have at least 240 cleaned characters. |
+| 1 | The same writer follows up on earlier feedback. Match a follow-up or recheck phrase in the first 300 cleaned characters. Both messages must have at least 240 cleaned characters. |
+| 5 | Identical cleaned prose of at least 240 characters, or at least 600 characters and at least half of the cleaned body copied in exact blank-line-separated blocks of 160 or more characters. |
+| 4 | At least 400 cleaned characters on each side. Compare distinct consecutive groups of four lowercased words to the previous 12 eligible user messages. At least 12 groups and at least 20% of the later message's groups match one earlier message. Skip known unequal revisions. Tokenization favors space-separated prose. |
+| 3 | A formal review references at least one common filename and line on the same SHA as a different account's earlier review or bot report. Ignore directory and case, consider up to 11 lines per range and stop after reaching 300 locations. The parser recognizes py, sh, js, ts, md, json, toml, yaml and yml. This can conflate files with the same name. |
+| 3 | The first matching line in the first 600 cleaned characters declares a 7–40 digit hex prefix after Reviewed SHA, Reviewed commit, Reviewed at, Review at, Head or Head SHA that differs from the submitted review commit. Check concurrent pushes. |
+| 3 | A top-level post contains at least two distinct recognized discussion permalinks to exactly one other PR in this repository and none to the current PR. Check deliberate cross-references. |
+| 3 or 2 | More than two nonempty Markdown blockquote lines across the message, or at least 2,000 quoted characters including markers and separators. Without a GitHub discussion permalink outside the quote, suggest linking and trimming (3). With a link, suggest trimming (2). The check recognizes link syntax, not whether the target matches the quoted passage. |
+| 2 | At least 3,000 cleaned characters, unless already matched as identical prose or reused paragraphs. |
+| Rule only | A bot report follows approved reviews by at least three distinct visible accounts on the same SHA. These are historical events, potentially including maintainers or superseded approvals. Use the existing review labels for the actual queue. |
+| Rule only | Consecutive exact double posts are handled separately as described under Rollout. |
+
+Lengths use JavaScript UTF-16 units. Quote lines count Markdown source lines, excluding blank quote separators and fenced code. Soft wrapping in the browser does not change the count. Prose checks omit simple fenced blocks and lines starting with a quote marker or slash after whitespace. The word matcher uses consecutive letters, numbers and underscores. Raw message comparison for exact double posts preserves formatting and code.
+
+### Evidence and limits
+
+The target and up to two earlier messages share 32,768 UTF-16 units. Each short message gives its unused share to longer ones. When the combined text exceeds the budget, the request includes the beginning of each message and marks any cuts. The model receives raw Markdown, message type, SHA when known, edit and truncation flags, whether the author is replying, the source selection reason and whether the same person wrote each source. Mentions can identify people even though the prompt has no separate login field. The model has no tools or PR checkout. The summary links each input and records its range, SHA, edits, truncation and why each source was selected. A missing comparison is explicit.
+
+1. Skip sources edited after the target was posted. Fill the two slots in order from the same inline thread, a quoted source, the writer’s earlier message for an explicit follow-up, a rule match, a linked source, a same-SHA bot report, remaining matches and links, then recent context. Match the first eight quoted lines of at least 40 characters against unquoted source lines. When the target has a SHA, prefer links to that revision and require it for rule matches and recent context. Never fill spare slots with unrelated inline comments.
+2. Luna can clear a complete, validated `keep`. Always escalate reports, SHA or destination warnings, copied prose or paragraphs, repeated checklists and excessive quotes. Send mixed, uncertain, invalid and other non-keep answers to Sonnet. Sonnet sees the same inputs without Luna’s answer.
+3. Require exact, continuous excerpts of 12–240 characters. For keep or mixed decisions the excerpt must occur outside quoted lines. Duplicate and conflict require a source excerpt. Missing or invalid evidence goes to manual inspection. No model can grant credit or change approval state.
+4. Sonnet can suggest shortening or checking a conflict at 0.90. A likely duplicate review needs the same source and duplicate votes at 0.90 for Luna and 0.95 for Sonnet, matching known SHAs, unedited and complete target and source, and a stronger link than recency. Exclude author replies and declared revision mismatches. These scores are uncalibrated. Formal reviews always stay visible unless manually moderated.
+
+The model queue covers the previous complete UTC half hour. Per repository and run, inspect up to 48 targets, six per PR, with at most 32 Sonnet calls. Calls run serially. Each has a 25-second timeout and an output cap of 1,024 tokens for Luna or 600 for Sonnet. Stop starting requests after 12 minutes. Two consecutive request errors pause that provider for the run. If Luna pauses, the fallback cap includes Sonnet calls already made.
+
+The summary lists reported token counts. A failed request may still incur charges. Delayed jobs can miss a slot. A rerun can repeat calls. There is no persistent queue or daily spending cap. Inspect deferred items manually.
 
 ## Correct, minimize, or restore
 
@@ -36,10 +75,13 @@ Manual changes are disabled until an administrator sets the repository variable 
 
 ## Rollout
 
-Leave the repository variable `COMMENT_GUARD_DUPLICATES_SINCE` unset for scheduled audit mode. Review a sample with another maintainer before enabling automatic handling. To opt in, set that variable to the UTC rollout time in `YYYY-MM-DDTHH:mm:ssZ` format. Clear the variable to return to audit mode.
+Leave both variables unset for audit mode. Each variable enables one independent rule for scheduled runs. Set it to a UTC start time in `YYYY-MM-DDTHH:mm:ssZ` format. Clear it to disable the rule. Disable both before restoring a recent post.
 
-The only automatic action is to fold the later of two consecutive, identical top-level PR comments by the same user, at most two minutes apart, with at least 240 prose characters. Both must be unedited and visible. The second must be at or after rollout and no older than 30 minutes. The job checks the live PR again, skips partial windows and limits automatic changes to three per run. Reviews, inline threads and commands are excluded from automatic actions.
+- `COMMENT_GUARD_DUPLICATES_SINCE` covers consecutive verbatim double posts from one user within two minutes. Require at least 240 prose characters and a second post no older than 30 minutes.
+- `COMMENT_GUARD_MODEL_FOLD_SINCE` covers substantial reposts by a reviewer within 30 minutes. Require at least 600 prose characters, matching bodies after trimming outer whitespace, no intervening review or reply, and two duplicate votes of at least 0.98 pointing at the same rule match. Only the last two conversation posts qualify. Author replies, truncated inputs, other warning types and changed PR heads since the scan are ineligible. The later copy must be no older than an hour. A shortened version, paraphrase or long quotation alone never qualifies.
+
+Both rules require two visible, unedited top-level posts by the same user and only minimize the later one. The later post must be at or after rollout. Recheck the live PR first and skip incomplete windows. At most three automatic changes are allowed per run across both rules. Inspect the run summary to find the post and restore it if necessary.
 
 A failed automatic recheck or mutation pauses further writes for that run. Inspect the linked comment before retrying. Runs are serialized. A new pending run can replace an older pending run, so verify that a manual run completed before relying on it.
 
-Test locally with `node --test .github/scripts/comment-guard.test.cjs`. Use a disposable test PR to verify inspect, minimize and restore permissions before enabling automatic changes. For historical cleanup inspect one PR at a time. Avoid mass changes based on scores.
+Test locally with `node --test .github/scripts/comment-*.test.cjs`. Use a disposable test PR to verify inspect, minimize and restore permissions before enabling automatic changes. For historical cleanup inspect one PR at a time. Avoid mass changes based on scores.

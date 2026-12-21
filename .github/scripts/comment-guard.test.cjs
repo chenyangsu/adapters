@@ -39,8 +39,8 @@ function harness(data, inputs, since = autoSince) {
   const context = { actor: 'owner', repo: { owner: 'x', repo: 'adapters' }, ref: 'refs/heads/main',
     eventName: inputs ? 'workflow_dispatch' : 'schedule',
     payload: { inputs, repository: { default_branch: 'main' } } };
-  return { github, warnings, log, writes, run: (moderators = 'owner', triggeredBy = 'owner') =>
-    scan({ github, context, core: { summary, warning(message) { warnings.push(message); }, info(message) { log.push(message); } }, now, autoSince: since, moderators, triggeredBy }) };
+  return { github, warnings, log, writes, run: (moderators = 'owner', triggeredBy = 'owner', options = {}) =>
+    scan({ github, context, core: { summary, warning(message) { warnings.push(message); }, info(message) { log.push(message); } }, now, autoSince: since, moderators, triggeredBy, ...options }) };
 }
 
 test('a genuine double post is audited by default and only the later copy is eligible', async () => {
@@ -69,7 +69,7 @@ test('long or repeated prose is advisory, quotes and fenced logs do not count', 
   const long = 'e'.repeat(6000);
   const post = body => analyze(pr([comment(1, { body })]));
   assert.equal(post(long)[0].reason, 'long prose');
-  assert.equal(post('> ' + long + '\n~~~\n' + long + '\n~~~').length, 0);
+  assert.equal(post('> ' + long + '\n~~~\n' + long + '\n~~~')[0].reason, 'quote needs permalink');
   const hits = analyze(pr([comment(1), comment(2, { body: text + '\n\nA new thought.' })]));
   assert.equal(hits[0].reason, 'reused paragraphs');
 });
@@ -150,7 +150,7 @@ test('automated review is a read-only reference even when ranges overlap', () =>
 test('an extensive quotation suggests a permalink but cannot trigger a moderation action', async () => {
   const body = '> ' + 'prior report '.repeat(300) + '\nNew evidence in the fix.';
   const data = pr([comment(1, { body }), comment(2, { body })]);
-  assert.deepEqual(analyze(data).map(x => x.reason), ['mostly quoted text', 'mostly quoted text']);
+  assert.deepEqual(analyze(data).map(x => x.reason), ['quote needs permalink', 'quote needs permalink']);
   const h = harness([data]);
   await h.run();
   assert.deepEqual(h.writes, []);
@@ -248,7 +248,7 @@ test('enabled automation preserves overlapping reviews, repeated evidence, SHA d
   const data = pr([bot, quote], reviews);
   const reasons = analyze(data).map(x => x.reason);
   for (const reason of ['same revision, filename and line as earlier bot',
-    'reused paragraphs', 'check reviewed revision', 'mostly quoted text']) {
+    'reused paragraphs', 'check reviewed revision', 'quote needs permalink']) {
     assert.ok(reasons.includes(reason));
   }
   assert.equal(analyze(pr([], reviews)).filter(x => x.reason.endsWith('earlier review')).length, 2);
@@ -256,5 +256,54 @@ test('enabled automation preserves overlapping reviews, repeated evidence, SHA d
     const h = harness([sample]);
     await h.run();
     assert.deepEqual(h.writes, []);
+  }
+});
+
+test('third nonempty quote line requires a permalink outside the quoted material', () => {
+  const check = body => analyze(pr([comment(1, { body })])).map(x => x.reason);
+  const two = '> first\r\n>\r\n>> second\n~~~\n> fenced example\n~~~';
+  const three = two + '\n> third';
+  assert.deepEqual(check(two), []);
+  assert.deepEqual(check(three + ' ' + comment(2).url), ['quote needs permalink']);
+  assert.deepEqual(check(three + '\n' + comment(2).url), ['shorten linked quote']);
+  assert.deepEqual(check('x'.repeat(2999)), []);
+  assert.deepEqual(check('x'.repeat(3000)), ['long prose']);
+});
+
+test('model folding needs opt-in, two grounded votes and an unchanged repost', async () => {
+  const modelSince = '2026-12-19T18:30:00Z';
+  const at = Date.parse(modelSince);
+  const initial = { ...pr([comment(1, { createdAt: new Date(at + 60_000).toISOString() }),
+    comment(2, { createdAt: new Date(at + 10 * 60_000).toISOString() })]),
+    author: { login: 'author' }, headRefOid: 'a'.repeat(40) };
+  const quote = 'Check the saved run again.';
+  const vote = { verdict: 'duplicate', confidence: 0.98, prior: 0, quote, evidence: quote };
+  const screen = async () => vote;
+  for (const mode of ['enable', 'off', 'manual', 'author', 'low', 'different', 'fallback', 'invalid',
+    'late', 'partial', 'edit', 'new commit', 'new reply', 'permission', 'hidden', 'closed', 'different author']) {
+    const before = structuredClone(initial);
+    if (mode === 'author') before.author.login = 'writer';
+    if (mode === 'different author') before.comments.nodes[1].author.login = 'another';
+    const after = structuredClone(before);
+    if (mode === 'partial') after.reviews.totalCount = 1;
+    if (mode === 'edit') after.comments.nodes[0].body += ' correction';
+    if (mode === 'new commit') after.headRefOid = 'b'.repeat(40);
+    if (mode === 'new reply') after.comments = list([...after.comments.nodes, comment(3)]);
+    if (mode === 'permission') after.comments.nodes[1].viewerCanMinimize = false;
+    if (mode === 'hidden') after.comments.nodes[0].isMinimized = true;
+    if (mode === 'closed') after.state = 'CLOSED';
+    const answer = { ...vote };
+    if (mode === 'low') answer.confidence = 0.979;
+    if (mode === 'different') answer.verdict = 'mixed';
+    if (mode === 'invalid') answer.quote = 'invented evidence';
+    const options = {
+      now: at + 43 * 60_000,
+      modelSince: mode === 'off' ? '' : mode === 'late' ? autoSince : modelSince,
+      cascade: { screen: mode === 'fallback' ? undefined : screen, ask: async () => answer },
+    };
+    const h = harness([before, after], mode === 'manual' ?
+      { number: '1', action: 'inspect', semantic: 'true' } : null, '');
+    await h.run('owner', 'owner', options);
+    assert.deepEqual(h.writes, mode === 'enable' ? [{ id: 2, reason: 'DUPLICATE' }] : [], mode);
   }
 });

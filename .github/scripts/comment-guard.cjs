@@ -1,12 +1,13 @@
 'use strict';
 
+const { candidates, triage, sonnet, luna, contextFor, WINDOW } = require('./comment-cascade.cjs');
 const { createHash } = require('node:crypto');
 
 const fields = 'id url body author { login __typename } createdAt lastEditedAt isMinimized viewerCanMinimize viewerCanUnminimize';
 const query = `query($owner:String!, $name:String!, $number:Int!) {
   repository(owner:$owner, name:$name) {
     pullRequest(number:$number) {
-      url state
+      url state headRefOid author { login }
       comments(last:100) { totalCount nodes { ${fields} } }
       reviews(last:100) { totalCount nodes { ${fields} state submittedAt commit { oid } } }
       reviewThreads(last:60) {
@@ -26,15 +27,15 @@ function fingerprint(item) {
 
 function items(pr) {
   const result = [];
-  function add(connection, kind) {
+  function add(connection, kind, thread) {
     for (const item of connection.nodes) {
       if (item.author?.__typename !== 'User' || item.state === 'PENDING') continue;
-      result.push({ ...item, kind, time: Date.parse(item.submittedAt || item.createdAt) });
+      result.push({ ...item, kind, thread, time: Date.parse(item.submittedAt || item.createdAt) });
     }
   }
   add(pr.comments, 'post');
   add(pr.reviews, 'review');
-  for (const thread of pr.reviewThreads.nodes) add(thread.comments, 'inline');
+  for (const thread of pr.reviewThreads.nodes) add(thread.comments, 'inline', thread.comments.nodes[0]?.id);
   return result.sort((a, b) => a.time - b.time);
 }
 
@@ -44,9 +45,13 @@ function truncated(pr) {
 }
 
 // Keep code, quotations and command invocations out of prose heuristics.
-function prose(body) {
+function withoutFences(body) {
   return body.replace(/^(?: {0,3})(?:```|~~~)[^\n]*\n[\s\S]*?^(?: {0,3})(?:```|~~~).*$/gm, '')
-    .split('\n').filter(line => !/^\s*(>|\/)/.test(line)).join('\n').trim();
+    .trimEnd();
+}
+
+function prose(body) {
+  return withoutFences(body).split('\n').filter(line => !/^\s*(>|\/)/.test(line)).join('\n').trim();
 }
 
 // Same location is useful navigation, not proof that the two claims agree.
@@ -63,14 +68,17 @@ function locations(text) {
   return refs;
 }
 
+function botReports(pr) {
+  return pr.comments.nodes.filter(x => x.author?.__typename === 'Bot' &&
+    x.author.login === 'github-actions' && /^Adapter review of commit [a-f0-9]{40}/.test(x.body))
+    .map(x => ({ ...x, kind: 'bot', time: Date.parse(x.createdAt), commit: { oid: x.body.slice(25, 65) } }));
+}
+
 function overlaps(pr, rows) {
   const index = new Map();
   const hits = [];
   const approvals = new Map();
-  const bots = pr.comments.nodes.filter(x => x.author?.__typename === 'Bot' &&
-    x.author.login === 'github-actions' && /^Adapter review of commit [a-f0-9]{40}/.test(x.body))
-    .map(x => ({ ...x, kind: 'bot', time: Date.parse(x.createdAt), commit: { oid: x.body.slice(25, 65) } }));
-  for (const row of [...rows, ...bots].sort((a, b) => a.time - b.time)) {
+  for (const row of [...rows, ...botReports(pr)].sort((a, b) => a.time - b.time)) {
     if (row.isMinimized || !row.commit?.oid) continue;
     const oid = row.commit.oid;
     if (row.kind === 'review' && row.state === 'APPROVED') {
@@ -116,6 +124,10 @@ function checkDestination(row) {
   return links.size >= 2;
 }
 
+function isStyleSignal(reason) {
+  return ['long prose', 'quote needs permalink', 'shorten linked quote'].includes(reason);
+}
+
 function analyze(pr) {
   const rows = items(pr);
   const targets = new Map(rows.map(r => [r.url, r]));
@@ -140,10 +152,12 @@ function analyze(pr) {
       findings.push({ row, reason: 'check reply destination', at: row.time });
     }
     const text = prose(row.body);
-    const quoted = row.body.split('\n').reduce((n, line) =>
-      n + (/^\s*>/.test(line) ? line.length : 0), 0);
-    if (quoted >= 2000 && quoted > row.body.length / 2) {
-      findings.push({ row, reason: 'mostly quoted text', at: row.time });
+    const lines = withoutFences(row.body).split('\n');
+    const quotes = lines.filter(line => /^\s*>/.test(line) && line.replace(/^[>\s]+/, ''));
+    if (quotes.length > 2 || quotes.join('\n').length >= 2000) {
+      const link = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:pull|issues)\/\d+#(?:issuecomment-|discussion_r|pullrequestreview-)\d+\b/;
+      const linked = lines.some(line => !/^\s*>/.test(line) && link.test(line));
+      findings.push({ row, reason: linked ? 'shorten linked quote' : 'quote needs permalink', at: row.time });
     }
     // Version drift is a request for clarification, never a judgment about accuracy.
     const declared = /^(?:reviewed (?:sha|commit)|reviewed at|review at|head(?: sha)?)\s*:?\s+([a-f0-9]{7,40})\b/im
@@ -164,7 +178,7 @@ function analyze(pr) {
       seen.set(text, row);
       if (copied >= 600 && copied >= text.length / 2) {
         findings.push({ row, reason: 'reused paragraphs', source: paragraphs.get(repeats[0]), at: row.time });
-      } else if (text.length >= 5000) {
+      } else if (text.length >= 3000) {
         findings.push({ row, reason: 'long prose', at: row.time });
       }
       for (const s of blocks) if (!paragraphs.has(s)) paragraphs.set(s, row);
@@ -189,8 +203,28 @@ function analyze(pr) {
   return findings;
 }
 
+function rollout(value) {
+  const time = Date.parse(value);
+  return Number.isFinite(time) && new Date(time).toISOString() === value?.replace(/Z$/, '.000Z') ? time : Infinity;
+}
+
+// A model can veto folding, but cannot supply a URL, an ID, or the text used for the copy check.
+function severeCopy(entry, first, second, data) {
+  const { row, refs, authorReply, reasons } = entry;
+  if (first.verdict !== 'duplicate' || second.verdict !== 'duplicate' ||
+      first.confidence < 0.98 || second.confidence < 0.98 || first.prior !== second.prior ||
+      authorReply || row.kind !== 'post' || row.lastEditedAt || data.target.partial ||
+      data.prior.some(p => p.partial) || !reasons.includes('same prose') ||
+      reasons.some(r => r !== 'same prose' && r !== 'shared wording')) return;
+  const source = refs[first.prior];
+  if (!source || source.kind !== 'post' || source.via !== 'rule match' || source.lastEditedAt ||
+      source.author.login !== row.author.login || source.time >= row.time || row.time - source.time > WINDOW ||
+      prose(row.body).length < 600 || row.body.trim() !== source.body.trim()) return;
+  return source;
+}
+
 async function scan({ github, context, core, now = Date.now(), autoSince = '',
-  moderators = '', triggeredBy }) {
+  moderators = '', triggeredBy, cascade, modelSince = '' }) {
   const repo = { owner: context.repo.owner, name: context.repo.repo };
   const manual = context.eventName === 'workflow_dispatch';
   const { number, url, action, token } = context.payload.inputs || {};
@@ -214,8 +248,8 @@ async function scan({ github, context, core, now = Date.now(), autoSince = '',
   if (manual) {
     if (context.ref !== 'refs/heads/' + context.payload.repository.default_branch ||
         !/^[1-9]\d{0,7}$/.test(number)) throw new Error('Select main and a PR number');
-    const pr = await load(Number(number));
     if (url) {
+      const pr = await load(Number(number));
       const row = items(pr).find(x => x.url === url);
       if (!row) throw new Error('No matching user comment in this PR window');
       if (action === 'inspect') {
@@ -239,13 +273,18 @@ async function scan({ github, context, core, now = Date.now(), autoSince = '',
     throw new Error('Unsupported event');
   }
   const since = now - 90 * 60_000;
-  const enabled = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(autoSince) &&
-    Number.isFinite(Date.parse(autoSince)) && new Date(autoSince).toISOString() === autoSince.slice(0, -1) + '.000Z';
-  if (autoSince && !enabled) core.warning('Invalid rollout timestamp. Audit only.');
+  const enabled = Number.isFinite(rollout(autoSince));
+  const modelStart = rollout(modelSince);
+  if (autoSince && !enabled) core.warning('Invalid double post rollout. Double post folding disabled.');
+  if (modelSince && !Number.isFinite(modelStart)) core.warning('Invalid model rollout. Model folding disabled.');
   const numbers = manual ? [Number(number)] : (await github.rest.pulls.list({
     ...context.repo, state: 'open', sort: 'updated', direction: 'desc', per_page: 100,
   })).data.filter(p => Date.parse(p.updated_at) >= since).map(p => p.number);
   if (numbers.length === 100) core.warning('Scan reached 100 PRs. Inspect older PRs individually.');
+  const queue = [];
+  let ruleOnly = 0;
+  const until = manual ? now + 1 : Math.floor(now / WINDOW) * WINDOW;
+  const useModel = cascade && (!manual || context.payload.inputs.semantic === 'true');
   let count = 0;
   let hidden = 0;
   let autoPaused = false;
@@ -255,8 +294,17 @@ async function scan({ github, context, core, now = Date.now(), autoSince = '',
     for (const n of numbers) {
       const pr = await load(n);
       inspected++;
+      const findings = analyze(pr);
       if (truncated(pr)) core.warning('Partial comment window on PR ' + n);
-      for (const hit of analyze(pr)) {
+      else if (useModel && pr.state === 'OPEN') {
+        const pending = candidates(pr, n, items(pr), findings, prose, manual ? 0 : until - WINDOW,
+          until, botReports(pr));
+        for (const entry of pending) {
+          if (cascade.overlapOnly && entry.reasons.every(isStyleSignal)) ruleOnly++;
+          else queue.push({ ...entry, head: pr.headRefOid });
+        }
+      }
+      for (const hit of findings) {
         if (!manual && hit.at < since) continue;
         const { row, reason, source } = hit;
         count++;
@@ -286,6 +334,46 @@ async function scan({ github, context, core, now = Date.now(), autoSince = '',
         }
       }
     }
+    if (ruleOnly) summary.addRaw('Style only · skipped model for ' + ruleOnly + ' comments').addBreak();
+    if (queue.length) {
+      const screen = cascade.screen || (cascade.openaiKey && luna(cascade));
+      const review = cascade.ask || (cascade.key && sonnet(cascade));
+      if (!review) {
+        core.warning('Sonnet key unavailable. Only rule checks ran.');
+      } else {
+        if (!screen) core.warning('Luna key unavailable. Limited Sonnet audit only.');
+        summary.addBreak().addRaw('Semantic review').addBreak();
+        await triage(queue, { screen, review }, core, async (entry, first, second, data) => {
+          const source = severeCopy(entry, first, second, data);
+          if (!source) return;
+          const { row, number: n } = entry;
+          summary.addLink('Repeated post candidate', row.url).addBreak();
+          if (manual || autoPaused || hidden >= 3 || !entry.head ||
+              row.time < Math.max(modelStart, now - 2 * WINDOW)) return;
+          try {
+            const fresh = await load(n);
+            if (truncated(fresh) || fresh.state !== 'OPEN' || fresh.headRefOid !== entry.head ||
+                !fresh.author?.login || fresh.author.login === row.author.login) return;
+            const rows = items(fresh);
+            const pair = fresh.comments.nodes.slice(-2);
+            if (pair[0]?.id !== source.id || pair[1]?.id !== row.id ||
+                rows.some(r => r.time >= source.time && r.id !== row.id && r.id !== source.id)) return;
+            const check = candidates(fresh, n, rows, analyze(fresh), prose, row.time, row.time + 1, botReports(fresh))
+              .find(e => e.row.id === row.id);
+            if (!check || !check.row.viewerCanMinimize || fingerprint(check.row) !== fingerprint(row)) return;
+            const current = contextFor(check);
+            const original = severeCopy(check, first, second, current);
+            if (original?.id !== source.id || fingerprint(original) !== fingerprint(source) ||
+                JSON.stringify(current) !== JSON.stringify(data)) return;
+            await moderate(check.row, false, 'DUPLICATE');
+            hidden++;
+          } catch {
+            autoPaused = true;
+            core.warning('Verify moderation on ' + row.url + '. Remaining scan is read-only.');
+          }
+        });
+      }
+    }
     if (long.length) {
       summary.addRaw('<details><summary>Reading load only (' + long.length + ')</summary>');
       for (const { n, row } of long) {
@@ -299,4 +387,4 @@ async function scan({ github, context, core, now = Date.now(), autoSince = '',
   }
 }
 
-module.exports = { analyze, fingerprint, scan, query };
+module.exports = { severeCopy, analyze, fingerprint, scan, query, items, prose };
