@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {source,collect,assess,run,commentLink,flagReason} = require('./feedback-context.cjs');
+const {source,collect,assess,run,commentLink,flagReason,workloadReason} = require('./feedback-context.cjs');
 const actor = {type:'User',id:17,login:'sample-name'};
 const trigger = {path:'.github/workflows/review-quality.yml',event:'issue_comment',
   display_title:'Feedback created 9 43',conclusion:'success',actor};
@@ -10,9 +10,9 @@ const mock = (comments=[],inline=[],reviews=[]) => ({
     get:async()=>({data:{user:{id:10}}})}},
   paginate:async (data,args)=>{assert.equal(args.issue_number || args.pull_number,9);return data;}
 });
-const result = {concern:'none',evidence:'static reasoning',
+const result = {concern:'none',avoidableWork:'none',evidence:'static reasoning',
   execution:'static reasoning',support:'supported',actionability:'clear',curation:'focused',
-  burden:'Very Low',contribution:'new finding',focus:'focused',next:'check technical premise'};
+  burden:'Very Low',contribution:'new finding',focus:'focused',next:'check technical premise',excerpt:''};
 const response = (data=result,stop_reason='end_turn') => ({ok:true,json:async()=>({stop_reason,
   content:[{type:'thinking'},{type:'text',text:JSON.stringify(data)}]})});
 
@@ -75,7 +75,7 @@ test('one bounded, tool-free model request and no fallback for invalid results',
     return response();
   }),result);
   assert.equal(calls,1);
-  for (const bad of [response({...result,burden:'untrusted text'}),response({...result,burden:undefined}),
+  for (const bad of [response({...result,excerpt:42}),response({...result,avoidableWork:'untrusted'}),response({...result,burden:'untrusted text'}),response({...result,burden:undefined}),
     response({...result,support:'verified by running code'}),response({...result,focus:'user text'}),response(result,'max_tokens'),response(result,'refusal'),{ok:false,status:429}]) {
     await assert.rejects(assess({},'mock',async()=>bad));
   }
@@ -112,11 +112,11 @@ test('use the original GitHub anchor for each channel, including replies',()=>{
 });
 
 test('flag a concrete concern only with supporting signals, never a person or length alone',()=>{
-  const packet={target:{text:'check this',role:'same participant'},context:[{text:'earlier comment'}],
+  const packet={target:{text:'check this finding',role:'same participant'},context:[{text:'earlier comment'}],
     cues:['Long review (1000+ words)','Extended review table']};
-  const repeat={...result,concern:'repetition',focus:'check for repeated material',contribution:'possible overlap'};
-  const blocker={...result,concern:'unsupported blocker',evidence:'unclear'};
-  const table={...result,concern:'boilerplate',focus:'check prioritization',evidence:'unclear',contribution:'unclear'};
+  const repeat={...result,excerpt:'check this finding',concern:'repetition',focus:'check for repeated material',contribution:'possible overlap'};
+  const blocker={...result,excerpt:'check this finding',support:'unsupported',concern:'unsupported blocker',evidence:'unclear'};
+  const table={...result,excerpt:'check this finding',concern:'boilerplate',focus:'check prioritization',evidence:'unclear',contribution:'unclear'};
   assert.match(flagReason(packet,repeat),/earlier feedback/);
   assert.match(flagReason(packet,blocker),/technical basis/);
   assert.match(flagReason(packet,table),/checklist/);
@@ -136,10 +136,11 @@ test('link the marked message and show a fixed reason without quoting the review
   let output='';
   const core={summary:{addRaw(s){output=s;return {write:async()=>{}}}}};
   const context={repo:{owner:'test',repo:'sample'},payload:{workflow_run:trigger}};
-  t.mock.method(global,'fetch',async()=>response({...result,concern:'unsupported blocker',evidence:'unclear'}));
+  t.mock.method(global,'fetch',async()=>response({...result,concern:'unsupported blocker',evidence:'unclear',support:'unsupported',excerpt:'please check'}));
   await run({github:mock([row]),context,core},'DUMMY_KEY','https://app.ppapi.ai');
   assert.match(output,/Low quality · needs review/);
   assert.match(output,/without a clear technical basis/);
+  assert.doesNotMatch(output,/please check/);
   assert.ok(output.includes('https://github.com/test/sample/pull/9#issuecomment-43'));
   assert.doesNotMatch(output,/sample-name|somebody|DUMMY_KEY/);
 });
@@ -158,4 +159,47 @@ test('burden describes avoidable work and cannot flag a message by itself',async
     const value=await assess({target},'mock',async()=>response({...extreme,...change}));
     assert.equal(value.burden,expected);
   }
+});
+
+test('workload leads need a target excerpt and corroboration, even on mixed reports',()=>{
+  const target={role:'same participant',text:'These cosmetic details must all be checked.'};
+  const packet={target,context:[{text:'prior review'}],cues:[]};
+  const audit={...result,burden:'High',curation:'mixed',avoidableWork:'sorting minor requests',
+    excerpt:'These cosmetic details'};
+  assert.match(workloadReason(packet,audit),/optional audit/);
+  assert.equal(flagReason(packet,audit),undefined);
+  for (const change of [{excerpt:'invented evidence'}, {burden:'Low'}, {curation:'focused'},
+      {contribution:'verification or follow-up'}, {next:'insufficient context'}])
+    assert.equal(workloadReason(packet,{...audit,...change}),undefined);
+  const borderline={...audit,burden:'Low-Medium',focus:'check prioritization'};
+  assert.equal(workloadReason(packet,borderline),undefined);
+  const long={...packet,cues:['Extended review table']};
+  assert.match(workloadReason(long,borderline),/optional audit/);
+  assert.equal(workloadReason(long,{...borderline,curation:'focused'}),undefined);
+  assert.equal(flagReason(long,borderline),undefined);
+  const repeat={...audit,avoidableWork:'repeated audit'};
+  assert.match(workloadReason(packet,repeat),/previous review/);
+  assert.equal(workloadReason({...packet,context:[]},repeat),undefined);
+  const blocker={...audit,concern:'unsupported blocker',support:'contradicted by context',
+    avoidableWork:'rechecking a claim'};
+  assert.match(workloadReason(packet,blocker),/blocking premise/);
+  assert.match(flagReason(packet,blocker),/technical basis/);
+  assert.equal(flagReason({...packet,context:[]},blocker),undefined);
+  for (const text of ['> '+target.text,'~~~js\n'+target.text+'\n~~~','```\n'+target.text,
+    'different target',target.text+' [truncated]']) {
+    const p={...packet,target:{...target,text}};
+    assert.equal(flagReason(p,blocker),undefined);
+    assert.equal(workloadReason(p,audit),undefined);
+  }
+});
+
+test('publish the workload lead separately without quoting the comment',async t=>{
+  let output='';
+  const core={summary:{addRaw(s){output=s;return {write:async()=>{}}}}};
+  const context={repo:{owner:'test',repo:'sample'},payload:{workflow_run:trigger}};
+  t.mock.method(global,'fetch',async()=>response({...result,burden:'High',curation:'mixed',
+    avoidableWork:'sorting minor requests',excerpt:'please check'}));
+  await run({github:mock([row]),context,core},'DUMMY_KEY','https://app.ppapi.ai');
+  assert.match(output,/Check workload/);
+  assert.doesNotMatch(output,/Low quality|please check|DUMMY_KEY/);
 });

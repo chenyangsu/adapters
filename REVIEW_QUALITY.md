@@ -13,6 +13,15 @@ Common checklists, quotations and routine replies can match. These checks
 cannot identify AI authorship or verify whether a claimed test actually ran.
 These rule checks do not need an API key. No credit or merge decisions are made.
 
+For full sweeps, two additional counts identify patterns in formal peer reviews.
+The first counts explicit endorsements or references to previous findings by the
+same writer across at least three PRs. The second counts repeated long audits by
+one writer, including re-reviews on a single PR. Each must contain at least 1,000
+prose words plus an extended table or an explicit limitation on testing. Two
+such reviews trigger inspection. These are counts of messages. A valid static
+review or independent re-test can match. Bots, PR authors and dismissed reviews
+are excluded from these two counts. No review histories go to the model.
+
 ## Feedback context on new and edited messages
 
 After Review quality succeeds, Feedback context uses the default branch and
@@ -69,6 +78,22 @@ re-audit). Routine discussion and author updates receive **not applicable**.
 Truncated feedback and insufficient context receive **unclear**. A long, useful
 review can have very low burden. Burden alone never triggers a quality flag.
 
+### Workload and evidence
+
+**Check workload** asks a maintainer to inspect a specific claim, sort optional
+requests from necessary fixes, or compare an audit with the previous review.
+It can appear even when the comment also contains useful findings. For a mixed
+or unprioritized report, substantial trimming qualifies. At Low-Medium the
+model must also identify a prioritization issue and the rules must detect a
+long review or extended table. A repeated audit requires prior context.
+A claim check requires unsupported or contradicted advice and a technical premise
+worth checking. A validator pass cannot substantiate an unrelated runtime claim.
+
+Both this prompt and the quality marker require a matching 12–160 character
+excerpt from the target outside quotes and fenced code. Excerpts stay out of
+the summary. Matching an excerpt cannot establish the truth of a claim.
+Only the quality marker appears when both apply. Neither changes PR state.
+
 ### Comment-level review flag
 
 A **Low quality · needs review** marker in the public Actions summary asks a
@@ -79,7 +104,7 @@ or affect credit. Old runs are snapshots. Check the latest text before acting.
 A model concern must agree with other signals from the same assessment.
 
 - Repetition requires prior context, overlap and repetitive material without a new test or example.
-- An unsupported blocker requires unclear evidence and a technical premise worth checking.
+- An unsupported blocker requires unclear evidence or a reported contradiction with available context, plus a technical premise worth checking.
 - Boilerplate requires a length or table cue, poor prioritization, unclear evidence and no new finding.
 
 PR author messages, ordinary discussion, verification follow-ups, truncated targets and
@@ -119,6 +144,11 @@ and signal counts. No submitted code, commands or review text are executed.
 ## Private local model pass
 
 The event workflow counts long reviews, extended tables and explicit references to earlier feedback. These are reading workload cues. A table, second opinion or detailed report can be useful. The daily scan publishes aggregate counts. The separate Feedback context summary covers individual messages.
+
+The private group rubric checks whether an endorsement adds independent evidence,
+whether a later correction contradicts a blocker at the same revision and how
+much work remains after removing repeated inventories. A useful finding can
+coexist with excessive burden. Group grades are private inspection aids.
 
 For private semantic review, run the following locally with GitHub CLI and Ollama serving qwen3:4b on loopback. Replace OWNER/REPO and the PR numbers. The output path must be new.
 

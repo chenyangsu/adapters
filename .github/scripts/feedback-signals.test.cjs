@@ -35,3 +35,18 @@ test('workload signals describe reviews without rating people',()=>{
   assert.equal(rows[1].flags.size,0);
   assert.equal(rows[2].flags.size,0);
 });
+
+test('recurring cues separate people, PRs, and endorsements from authors and quoted text',()=>{
+  const review={pr:1,kind:'review',type:'User',login:'Peer',body:'I agree with earlier findings.'};
+  const label='Endorsements across 3+ PRs — check added evidence';
+  const first=[review,{...review,pr:2,login:'peer'}];
+  for (const change of [{pr:2},{isAuthor:true},{type:'Bot'},{login:'other'},{kind:'reply'},
+    {body:'> I agree with prior findings.'},{login:undefined}])
+    assert.ok(scan([...first,{...review,pr:3,...change}]).every(e=>!e.flags.has(label)));
+  assert.ok(scan([...first,{...review,pr:3}]).every(e=>e.flags.has(label)));
+  const audit={...review,body:'I did not run the tests. '+'word '.repeat(1000)};
+  const burden='Repeated long audits — check verification burden';
+  assert.ok(!scan([audit,{...audit,body:'tested '.repeat(1000)}])[0].flags.has(burden));
+  assert.ok(scan([audit,{...audit,body:'| entry |\n'.repeat(10)+'word '.repeat(1000)}])
+    .every(e=>e.flags.has(burden)));
+});

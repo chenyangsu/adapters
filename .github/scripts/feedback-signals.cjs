@@ -2,6 +2,7 @@
 function scan(rows) {
   const seen = new Map();
   const results = [];
+  const byWriter = new Map();
   for (const row of rows) {
     if (!row.body?.trim()) continue;
     const prose = row.body.replace(/^```[^\n]*\n[\s\S]*?^```.*$/gm, '')
@@ -19,6 +20,18 @@ function scan(rows) {
       if (/\b(?:already (?:raised|flagged|reported)|agree with (?:the )?(?:existing|open|prior)|echoing (?:the|@))\b/i.test(prose))
         flags.add('References previous feedback');
     }
+    // Only group formal reviews. A common layout or a single long report is insufficient.
+    if (row.kind === 'review' && row.type !== 'Bot' && row.login && row.pr && !row.isAuthor) {
+      const key = row.login.toLowerCase();
+      if (!byWriter.has(key)) byWriter.set(key, {agreements:[], audits:[]});
+      const writer = byWriter.get(key);
+      if (/\b(?:agree with|echoing|already (?:raised|flagged|reported))\b|(?:^|\s)\+1\s/i.test(prose))
+        writer.agreements.push({pr:row.pr,flags});
+      if (flags.has('Long review (1000+ words)') &&
+          (flags.has('Extended review table') ||
+           /\b(?:unverified|did not run|not (?:run|executed|tested)|static (?:read|only|analysis))\b/i.test(prose)))
+        writer.audits.push(flags);
+    }
     const entry = {row,flags};
     results.push(entry);
     if (row.type === 'Bot') continue;
@@ -34,6 +47,12 @@ function scan(rows) {
       }
     }
   }
+  for (const {agreements,audits} of byWriter.values()) {
+    if (new Set(agreements.map(x=>x.pr)).size >= 3)
+      for (const {flags} of agreements) flags.add('Endorsements across 3+ PRs — check added evidence');
+    if (audits.length >= 2)
+      for (const flags of audits) flags.add('Repeated long audits — check verification burden');
+  }
   return results;
 }
 
@@ -48,17 +67,18 @@ async function feedback({github,context,core}) {
   const rows = [];
   for (const pr of prs) {
     const pull_number = pr.number;
-    const add = (c,kind) => rows.push({pr:pull_number,body:c.body,type:c.user?.type,kind});
+    const add = (c,kind) => rows.push({pr:pull_number,body:c.body,type:c.user?.type,kind,
+      login:number ? undefined : c.user?.login, isAuthor:c.user?.id != null && c.user.id === pr.user?.id});
     for (const c of await list(github.rest.issues.listComments,{issue_number:pull_number})) add(c,'conversation');
     for (const c of await list(api.listReviewComments,{pull_number})) add(c,c.in_reply_to_id?'reply':'inline');
-    for (const r of await list(api.listReviews,{pull_number})) if (r.submitted_at && r.state!=='PENDING') add(r,'review');
+    for (const r of await list(api.listReviews,{pull_number})) if (r.submitted_at && r.state!=='PENDING' && r.state!=='DISMISSED') add(r,'review');
   }
   const results = scan(rows);
   const counts = new Map();
   for (const e of results) for (const flag of e.flags) counts.set(flag,(counts.get(flag)||0)+1);
   const summary = ['## Feedback checks', results.length+' non-empty messages checked across '+prs.length+' PRs.',
     'Signals need human verification. They cannot establish AI authorship.',
-    number ? 'Cross-PR matching runs during the daily sweep.' : 'Includes closed, draft and WIP PRs.'];
+    number ? 'Cross-PR matching runs during the daily sweep.' : 'Includes closed, draft and WIP PRs. Recurring signals count messages, not people. Check for independent evidence before acting.'];
   for (const [key,n] of counts) summary.push('- '+key+' — '+n);
   await core.summary.addRaw(summary.join('\n\n')).write();
 }
