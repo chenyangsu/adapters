@@ -4,7 +4,6 @@ Global MMLU,Critical,Needs adapter,,,https://arxiv.org/abs/2412.03304,bp-000225
 IFEval,Critical,Needs adapter,,,https://arxiv.org/abs/2311.07911,bp-000116
 IMO-AnswerBench,Critical,Needs adapter,,,https://arxiv.org/abs/2511.01846,bp-000356
 LVBench,Critical,Needs adapter,,,https://arxiv.org/abs/2406.08035,bp-000167
-MathVision,Critical,Needs adapter,,,https://arxiv.org/abs/2402.14804,bp-002276
 MMVU,Critical,Needs adapter,,,https://arxiv.org/abs/2501.12380,bp-000239
 Multi-Challenge,Critical,Needs adapter,,,https://arxiv.org/abs/2501.17399,bp-000245
 OfficeQA Pro,Critical,Needs adapter,,,https://arxiv.org/abs/2603.08655,bp-000395
@@ -30,6 +29,7 @@ ExploitGym,Critical,In progress,Working,https://github.com/harbor-framework/adap
 GDP.pdf,Critical,In progress,Working,https://github.com/harbor-framework/adapters/pull/91,https://arxiv.org/abs/2607.11192,bp-000405
 HealthBench Professional,Critical,In progress,Working,https://github.com/harbor-framework/adapters/pull/24,https://arxiv.org/abs/2604.27470,bp-000407
 IFBench,Critical,In progress,,https://github.com/harbor-index/adapters/pull/107,https://arxiv.org/abs/2507.02833,bp-002248
+MathVision,Critical,In progress,,https://github.com/harbor-index/adapters/pull/146,https://arxiv.org/abs/2402.14804,bp-002276
 MCP-Mark,Critical,In progress,Working,,https://arxiv.org/pdf/2509.24002,bp-000343
 MMLU-Pro,Critical,In progress,,https://github.com/harbor-index/adapters/pull/109,https://arxiv.org/abs/2406.01574,bp-000160
 MMMU-Pro,Critical,In progress,,https://github.com/harbor-index/adapters/pull/134,https://arxiv.org/abs/2409.02813,bp-000198
