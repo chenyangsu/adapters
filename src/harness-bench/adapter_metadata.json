@@ -1,0 +1,46 @@
+[
+  {
+    "adapter_name": "harness-bench",
+    "adapter_builders": [
+      "Chen-Yang Su"
+    ],
+    "original_benchmark": [
+      {
+        "split": "standard274",
+        "size": 274,
+        "harness": "agent",
+        "supported_agents": [
+          "openclaw@2026.5.26",
+          "claude-code@2.1.220",
+          "codex@0.145.0",
+          "hermes@2026.7.20",
+          "nanobot@0.3.0",
+          "goose@1.44.0",
+          "opencode@1.18.8"
+        ],
+        "adaptable": true,
+        "notes": "274 general offline workflow task packages selected by catalog/release.yaml. 16 of them build their seed state with trusted controller hooks (hooks_module) or need a task-local service sidecar, which Harbor has no equivalent for yet; they are left out of the adapted dataset. The 26 multimodal tasks (suites/multimodal26) are a separate suite and are not adapted here."
+      }
+    ],
+    "harbor_adapter": [
+      {
+        "split": "standard274",
+        "adapted_benchmark_size": 258,
+        "parity_benchmark_size": 41,
+        "parity_sampling_rate": 0.1589,
+        "registry_benchmark_size": 258,
+        "added_agents": [
+          "None"
+        ],
+        "parity_matching_agents": [
+          "PENDING"
+        ],
+        "parity_unmatching_agents": [
+          "PENDING"
+        ],
+        "parity_costs": null,
+        "notes": "Parity experiments are not run yet: the agents, models, run counts and API key provisioning still have to be agreed with the Harbor team, as Step 4 of the adapter guide requires. The parity subset is generated with --split parity and takes the first tasks by id within each of the six upstream task families (Software Engineering 12, Business Operations 10, Systems Engineering 9, Research and Analysis 6, Web Development 1, Content Production 3). Running the verifier code directly, the upstream reference workspace scores outcome_score 1.0 on all 258 adapted tasks and an untouched workspace scores 0.0; a full oracle pass through harbor run is still to be done. The upstream bounded semantic-judge fallback, declared by 79 of the 258 tasks, is not wired up: those tasks are scored by the deterministic checks only, so a submission can score lower than upstream on the judge-eligible case."
+      }
+    ]
+  }
+]

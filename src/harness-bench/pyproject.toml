@@ -1,0 +1,19 @@
+[project]
+name = "harbor-harness-bench-adapter"
+version = "0.1.0"
+description = "Harbor adapter for Harness-Bench (realistic agent workflow tasks)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+harness-bench = "harness_bench.main:main"
+
+[build-system]
+requires = ["hatchling>=1,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/harness_bench"]

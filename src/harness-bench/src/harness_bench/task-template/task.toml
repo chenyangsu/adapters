@@ -1,0 +1,36 @@
+# The whole workspace is the submission: Harness-Bench grades the final
+# workspace state, so it is transferred to the separate verifier intact.
+artifacts = ["/workspace"]
+
+version = "1.0"
+
+[task]
+name = "{name}"
+description = "{description}"
+authors = [{authors}]
+keywords = {keywords}
+
+[metadata]
+difficulty = "{difficulty}"
+category = "{category}"
+tags = {tags}
+domain = "{domain}"
+task_subcategory = "{task_subcategory}"
+source_task_id = "{source_task_id}"
+
+[agent]
+timeout_sec = {agent_timeout_sec}
+
+[verifier]
+# Grade in a dedicated container (tests/Dockerfile), matching the upstream
+# grader: the hidden oracle never enters the agent sandbox, and the verifier
+# receives the agent's workspace as an artifact rather than inheriting it.
+environment_mode = "separate"
+timeout_sec = {verifier_timeout_sec}
+network_mode = "no-network"
+
+[environment]
+build_timeout_sec = {build_timeout_sec}
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240

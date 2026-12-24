@@ -1,0 +1,22 @@
+# Reference config for the harness-bench adapter: oracle verification, parity
+# runs and ordinary benchmarking all start here.
+datasets:
+  - path: datasets/harness-bench
+
+# Default: oracle agent, which applies the upstream reference workspace.
+agents:
+  - name: oracle
+
+# Parity runs: replace the oracle with the agent and model agreed in the parity
+# plan, using the same agent version and dated model on both sides.
+# agents:
+#   - name: <agent>
+#     model_name: <provider/model>
+
+environment:
+  type: docker
+  delete: true
+
+orchestrator:
+  type: local
+  n_concurrent_trials: 4
