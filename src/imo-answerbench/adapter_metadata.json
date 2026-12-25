@@ -16,8 +16,8 @@
       {
         "split": "full",
         "adapted_benchmark_size": 400,
-        "parity_benchmark_size": 0,
-        "parity_sampling_rate": 0.0,
+        "parity_benchmark_size": 40,
+        "parity_sampling_rate": 0.1,
         "registry_benchmark_size": 400,
         "added_agents": ["None"],
         "parity_matching_agents": ["None"],
