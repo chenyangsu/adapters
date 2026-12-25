@@ -1,0 +1,26 @@
+[
+  {
+    "adapter_name": "perspectivegap",
+    "agent": "not run",
+    "model": "not run",
+    "date": "not run",
+    "adapted_benchmark_size": 440,
+    "parity_benchmark_size": 44,
+    "number_of_runs": 0,
+    "notes": "Parity has not been run. Agent, model and number of runs are to be agreed with the maintainers. The original side is the upstream model runner (scripts/run_model_predictions.py) scored with scripts/score_predictions.py.",
+    "original_parity_repo": null,
+    "adapter_pr": null,
+    "dataset_pr": null,
+    "parity_pr": null,
+    "metrics": [
+      {
+        "benchmark_name": "PerspectiveGap",
+        "metric": "Strict pass (%)",
+        "original": null,
+        "harbor": null,
+        "original_runs": null,
+        "harbor_runs": null
+      }
+    ]
+  }
+]

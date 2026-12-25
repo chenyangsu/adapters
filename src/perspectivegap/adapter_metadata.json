@@ -1,0 +1,30 @@
+[
+  {
+    "adapter_name": "perspectivegap",
+    "adapter_builders": ["Chen-Yang Su (cysu@stanford.edu)"],
+    "original_benchmark": [
+      {
+        "split": "full",
+        "size": 440,
+        "harness": "llm",
+        "supported_agents": ["None"],
+        "adaptable": true,
+        "notes": "110 scenarios x 2 shuffle seeds (1 and 42) x 2 tasks (role_assignment, prompt_writing). Upstream ships its own renderer, scorer and model runner; the scorer is deterministic, with no LLM judge."
+      }
+    ],
+    "harbor_adapter": [
+      {
+        "split": "full",
+        "adapted_benchmark_size": 440,
+        "parity_benchmark_size": 44,
+        "parity_sampling_rate": 0.1,
+        "registry_benchmark_size": 440,
+        "added_agents": ["None"],
+        "parity_matching_agents": ["None"],
+        "parity_unmatching_agents": ["None"],
+        "parity_costs": null,
+        "notes": "Parity has not been run. The proposed subset is 11 scenarios, both seeds and both tasks (--split parity). The registry size is planned."
+      }
+    ]
+  }
+]

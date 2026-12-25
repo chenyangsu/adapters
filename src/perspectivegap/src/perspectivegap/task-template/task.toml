@@ -1,0 +1,51 @@
+version = "1.0"
+# The only file from the agent's container that the verifier reads.
+artifacts = ["/app/answer.txt"]
+
+[task]
+name = "{task_name}"
+authors = [
+    { name = "Youran Sun" },
+    { name = "Xingyu Ren" },
+    { name = "Kejia Zhang" },
+    { name = "Xinpeng Liu" },
+    { name = "Jiaxuan Guo" },
+]
+
+[metadata]
+difficulty = "hard"
+category = "context-engineering"
+tags = ["agent-orchestration", "context-engineering", "theory-of-mind", "deterministic-grader"]
+task_type = {upstream_task}
+upstream_evaluation_id = {upstream_evaluation_id}
+upstream_scenario_id = {upstream_scenario_id}
+upstream_shuffle_seed = {upstream_shuffle_seed}
+roles = {roles}
+fragments = {fragments}
+
+# The scenarios and answer keys are public on GitHub, so the agent runs without a
+# network. Harbor still allows the host of the agent's own model API.
+[agent]
+timeout_sec = 1800.0
+network_mode = "no-network"
+
+# Public only while the agent is installed.
+[environment]
+network_mode = "public"
+build_timeout_sec = 600.0
+cpus = 1
+memory_mb = 2048
+storage_mb = 10240
+
+[verifier]
+environment_mode = "separate"
+timeout_sec = 600.0
+
+# The scorer makes no network calls; the image needs the network only while it is
+# built, to install tokenizers (and, for prompt_writing, to cache the tokenizer).
+[verifier.environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+cpus = 1
+memory_mb = 2048
+storage_mb = 8192

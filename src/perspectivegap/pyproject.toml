@@ -1,0 +1,31 @@
+[project]
+name = "harbor-perspectivegap-adapter"
+version = "0.1.0"
+description = "Harbor adapter for PerspectiveGap, a benchmark for multi-agent orchestration prompting"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pyyaml>=6.0.3", # the upstream renderer reads the scenarios' YAML front matter
+]
+
+[project.scripts]
+perspectivegap = "perspectivegap.main:main"
+
+[dependency-groups]
+dev = [
+    "tokenizers==1.0.1", # the pin of task-template/tests/Dockerfile; the tests import the scorer
+    "pytest>=8.3",
+]
+
+[build-system]
+requires = ["uv_build>=0.8.0,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "perspectivegap"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+src = ["src"]
