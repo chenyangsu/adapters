@@ -29,6 +29,34 @@ BASE_IMAGE = (
     "d50fb7611f86d04a3b0471b46d7557818d88983fc3136726336b2a4c657aa30b"
 )
 
+#: Base image of the upstream grader container (docker/grader/Dockerfile).
+#: Grading runs on CPython 3.10, a different version from the agent image.
+GRADER_BASE_IMAGE = (
+    "python:3.10-bookworm@sha256:"
+    "be77ec026cf35f6adf5f4f02015d50b7aadaac98659a02be1fc8ce18c396f652"
+)
+
+#: Debian packages a single task needs in both images on top of the shared
+#: toolchain. The upstream package declares ffmpeg for this task and its hidden
+#: outcome test refuses to grade without it.
+EXTRA_APT_PACKAGES: dict[str, tuple[str, ...]] = {
+    "272-video-compression-fidelity-delivery": ("ffmpeg",),
+}
+
+#: A task may declare an ``environment.prepare`` script that finishes its seed
+#: workspace before the first round (task 005 builds its Git history this way).
+#: Both images run it, so the agent starts from the prepared workspace and the
+#: verifier compares the submission against the same starting state.
+PREPARE_AGENT_WORKSPACE = """\
+COPY prepare_workspace.py /tmp/prepare_workspace.py
+RUN HB_WORKSPACE=/workspace python3 /tmp/prepare_workspace.py \\
+    && rm /tmp/prepare_workspace.py
+"""
+PREPARE_VERIFIER_SEED = """\
+RUN cp -a /tests/package/workspace /tests/prepared_workspace \\
+    && HB_WORKSPACE=/tests/prepared_workspace python3 /tests/prepare_workspace.py
+"""
+
 #: Upstream benchmark authors, credited on every generated task.
 BENCHMARK_AUTHORS: tuple[str, ...] = (
     "Yilun Yao",
@@ -147,7 +175,9 @@ class HarnessBenchAdapter:
     # ------------------------------------------------------------------ select
 
     def _load_metadata(self, task_dir: Path) -> dict[str, Any]:
-        return yaml.safe_load((task_dir / "task.yaml").read_text(encoding="utf-8")) or {}
+        return (
+            yaml.safe_load((task_dir / "task.yaml").read_text(encoding="utf-8")) or {}
+        )
 
     def _candidate_dirs(self) -> list[Path]:
         return sorted(
@@ -319,8 +349,17 @@ class HarnessBenchAdapter:
         dockerfile = (TEMPLATE_DIR / "environment" / "Dockerfile").read_text(
             encoding="utf-8"
         )
+        prepare = _prepare_script(task_dir, metadata)
+        if prepare is not None:
+            shutil.copy2(prepare, environment / "prepare_workspace.py")
         (environment / "Dockerfile").write_text(
-            dockerfile.replace("{base_image}", BASE_IMAGE), encoding="utf-8"
+            _render_dockerfile(
+                dockerfile,
+                BASE_IMAGE,
+                str(metadata.get("task_id")),
+                prepare_workspace=PREPARE_AGENT_WORKSPACE if prepare else "",
+            ),
+            encoding="utf-8",
         )
 
     # ----------------------------------------------------------------- solution
@@ -418,15 +457,55 @@ class HarnessBenchAdapter:
         shutil.copy2(TEMPLATE_DIR / "tests" / "test.sh", tests / "test.sh")
         shutil.copy2(TEMPLATE_DIR / "tests" / "grade.py", tests / "grade.py")
         shutil.copy2(
-            self.source_repo / "docker" / "openclaw" / "requirements.lock",
+            self.source_repo / "docker" / "grader" / "requirements.lock",
             tests / "requirements.lock",
         )
         verifier_dockerfile = (TEMPLATE_DIR / "tests" / "Dockerfile").read_text(
             encoding="utf-8"
         )
+        prepare = _prepare_script(task_dir, metadata)
+        if prepare is not None:
+            shutil.copy2(prepare, tests / "prepare_workspace.py")
         (tests / "Dockerfile").write_text(
-            verifier_dockerfile.replace("{base_image}", BASE_IMAGE), encoding="utf-8"
+            _render_dockerfile(
+                verifier_dockerfile,
+                GRADER_BASE_IMAGE,
+                task_id,
+                prepare_workspace=PREPARE_VERIFIER_SEED if prepare else "",
+            ),
+            encoding="utf-8",
         )
+
+
+def _prepare_script(task_dir: Path, metadata: dict[str, Any]) -> Path | None:
+    """Return the task's upstream workspace preparation script, if it has one."""
+    relative = (metadata.get("environment") or {}).get("prepare")
+    if not relative:
+        return None
+    # Upstream resolves the path against environment/, with or without the prefix.
+    for candidate in (task_dir / "environment" / relative, task_dir / relative):
+        if candidate.is_file():
+            return candidate
+    raise FileNotFoundError(f"{task_dir.name}: missing prepare script {relative}")
+
+
+def _render_dockerfile(
+    template: str, base_image: str, task_id: str, *, prepare_workspace: str = ""
+) -> str:
+    """Fill in the base image and the few build steps only some tasks need."""
+    packages = EXTRA_APT_PACKAGES.get(task_id, ())
+    extra = (
+        "RUN apt-get update \\\n"
+        f"    && apt-get install -y --no-install-recommends {' '.join(packages)} \\\n"
+        "    && rm -rf /var/lib/apt/lists/*\n\n"
+        if packages
+        else ""
+    )
+    return (
+        template.replace("{base_image}", base_image)
+        .replace("{extra_packages}", extra)
+        .replace("{prepare_workspace}", prepare_workspace)
+    )
 
 
 def _copy_tree(source: Path, destination: Path) -> None:

@@ -18,7 +18,7 @@ RUN apt-get update \
         npm \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.lock /opt/harness-bench/requirements.lock
+{extra_packages}COPY requirements.lock /opt/harness-bench/requirements.lock
 RUN python -m pip install --no-cache-dir --disable-pip-version-check \
         --requirement /opt/harness-bench/requirements.lock
 
@@ -29,6 +29,6 @@ RUN mkdir -p /runtime /logs/verifier
 # The seed workspace is the agent's unified working root, exactly as upstream
 # mounts it at /workspace.
 COPY workspace/ /workspace/
-WORKDIR /workspace
+{prepare_workspace}WORKDIR /workspace
 
 CMD ["bash"]

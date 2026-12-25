@@ -90,7 +90,10 @@ def main() -> int:
     if not callable(evaluate_cases):
         raise RuntimeError("hidden outcome test has no evaluate_cases")
 
-    seed = PACKAGE / "workspace"
+    # A task with an upstream prepare script starts from the prepared seed.
+    seed = TESTS / "prepared_workspace"
+    if not seed.is_dir():
+        seed = PACKAGE / "workspace"
     before = workspace_manifest(seed) if seed.is_dir() else {}
     after = workspace_manifest(WORKSPACE)
     mutation = workspace_mutation_report(

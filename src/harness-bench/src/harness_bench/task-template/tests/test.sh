@@ -11,6 +11,12 @@ set -uo pipefail
 mkdir -p /logs/verifier
 rm -f /logs/verifier/reward.txt /logs/verifier/reward.json
 
+# The submitted workspace arrives as an artifact and may keep another owner; the
+# upstream controller sets the same option so Git still reads its repositories.
+export GIT_CONFIG_COUNT=1
+export GIT_CONFIG_KEY_0=safe.directory
+export GIT_CONFIG_VALUE_0='*'
+
 python3 /tests/grade.py
 status=$?
 
