@@ -1,0 +1,30 @@
+[
+  {
+    "adapter_name": "imo-answerbench",
+    "adapter_builders": ["Chen-Yang Su"],
+    "original_benchmark": [
+      {
+        "split": "full",
+        "size": 400,
+        "harness": "llm",
+        "supported_agents": ["None"],
+        "adaptable": true,
+        "notes": "answerbench_v2.csv, 100 problems per category. Upstream has no evaluation code. The paper grades with an LLM judge (AnswerAutoGrader)."
+      }
+    ],
+    "harbor_adapter": [
+      {
+        "split": "full",
+        "adapted_benchmark_size": 400,
+        "parity_benchmark_size": 0,
+        "parity_sampling_rate": 0.0,
+        "registry_benchmark_size": 400,
+        "added_agents": ["None"],
+        "parity_matching_agents": ["None"],
+        "parity_unmatching_agents": ["None"],
+        "parity_costs": null,
+        "notes": "Parity has not been run. The proposed subset has 40 tasks, 10 per category (--split parity). The registry size is planned."
+      }
+    ]
+  }
+]

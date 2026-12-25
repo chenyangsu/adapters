@@ -1,0 +1,29 @@
+[project]
+name = "harbor-imo-answerbench-adapter"
+version = "0.1.0"
+description = "Harbor adapter for IMO-AnswerBench, the short-answer part of IMO-Bench"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+imo-answerbench = "imo_answerbench.main:main"
+
+[dependency-groups]
+dev = [
+    "openai==3.76.1", # the pin of task-template/tests/Dockerfile; the tests import grade.py
+    "pytest>=8.3",
+]
+
+[build-system]
+requires = ["uv_build>=0.8.0,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "imo_answerbench"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+src = ["src"]

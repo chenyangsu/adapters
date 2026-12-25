@@ -1,0 +1,26 @@
+[
+  {
+    "adapter_name": "imo-answerbench",
+    "agent": "not run",
+    "model": "not run",
+    "date": "not run",
+    "adapted_benchmark_size": 400,
+    "parity_benchmark_size": 0,
+    "number_of_runs": 0,
+    "notes": "Parity has not been run. Agent, model, judge and number of runs are to be agreed with the maintainers.",
+    "original_parity_repo": null,
+    "adapter_pr": null,
+    "dataset_pr": null,
+    "parity_pr": null,
+    "metrics": [
+      {
+        "benchmark_name": "IMO-AnswerBench",
+        "metric": "Accuracy (%)",
+        "original": null,
+        "harbor": null,
+        "original_runs": null,
+        "harbor_runs": null
+      }
+    ]
+  }
+]
