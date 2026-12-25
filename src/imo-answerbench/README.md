@@ -12,60 +12,6 @@ Google DeepMind introduced the short-answer track of [IMO-Bench](https://github.
 
 The paper used Gemini 2.5 Pro with one AnswerAutoGrader prompt (Appendix A.5). Upstream provides no evaluation code.
 
-## Installation / Prerequisites
-
-Use Python 3.12+, uv, Docker, and Harbor. Install Harbor with `uv tool install harbor`. Tested with Harbor 0.31.0 and Docker.
-
-Run commands from the repository root. Generation needs raw GitHub access unless you supply a CSV. Builds need Docker Hub and PyPI. The verifier needs the judge API.
-
-## Usage: Create Task Directories
-
-```bash
-(
-  cd src/imo-answerbench &&
-  uv run imo-answerbench --output-dir ../../datasets/imo-answerbench
-)
-```
-
-The generator checks the SHA-256 digest of both [the pinned download](https://github.com/google-deepmind/superhuman/blob/40c1a885f5c9a8fee7fd857fce1d661ceb8210d9/imobench/answerbench_v2.csv) and local copies.
-
-| Option | Purpose |
-| --- | --- |
-| `--output-dir PATH` | Destination (required) |
-| `--limit N` | Generate at most N tasks |
-| `--overwrite` | Replace existing task directories |
-| `--task-ids` | Select by directory name, full name, or upstream ID |
-| `--split full`, `--split parity` | All 400 tasks or the 40-task comparison set |
-| `--source-csv PATH` | Use a local CSV |
-
-Unknown IDs and existing task directories without `--overwrite` stop generation.
-
-## Run Evaluation / Harness
-
-The planned registry command will work after publication.
-
-```bash
-harbor run -d google-deepmind/imo-answerbench
-```
-
-Configure the judge on the host. Any OpenAI-compatible Chat Completions endpoint works.
-
-```bash
-export OPENAI_API_KEY='replace-with-your-key'
-# Optional overrides
-# export OPENAI_BASE_URL='https://your-provider.example/v1'
-# export JUDGE_MODEL='your-judge-model'
-```
-
-The proposed default judge is `gpt-5.4`. After generating tasks locally, use the supplied configuration or specify an agent and model.
-
-```bash
-harbor run -c src/imo-answerbench/run_imo-answerbench.yaml
-
-# Alternatively, replace both placeholders
-harbor run -p datasets/imo-answerbench -a <agent> -m <model>
-```
-
 ## Adapter Features
 
 Standard Harbor agents have public network access during installation and `no-network` during execution. Only `/app/answer.txt` passes from the agent workspace to the separate verifier container.
@@ -97,6 +43,54 @@ imo-answerbench-<category>-<nnn>/
 ```
 
 `task.toml` stores `upstream_problem_id`, `upstream_category`, `upstream_subcategory`, and `upstream_source` under `[metadata]`. The problem and reference answer live in `tests/task.json`.
+
+## Run Evaluation / Harness
+
+The planned registry command will work after publication.
+
+```bash
+harbor run -d google-deepmind/imo-answerbench
+```
+
+Configure the judge on the host. Any OpenAI-compatible Chat Completions endpoint works.
+
+```bash
+export OPENAI_API_KEY='replace-with-your-key'
+# Optional overrides
+# export OPENAI_BASE_URL='https://your-provider.example/v1'
+# export JUDGE_MODEL='your-judge-model'
+```
+
+The proposed default judge is `gpt-5.4`. After generating tasks locally, use the supplied configuration or specify an agent and model.
+
+```bash
+harbor run -c src/imo-answerbench/run_imo-answerbench.yaml
+
+# Alternatively, replace both placeholders
+harbor run -p datasets/imo-answerbench -a <agent> -m <model>
+```
+
+## Usage: Create Task Directories
+
+```bash
+(
+  cd src/imo-answerbench &&
+  uv run imo-answerbench --output-dir ../../datasets/imo-answerbench
+)
+```
+
+The generator checks the SHA-256 digest of both [the pinned download](https://github.com/google-deepmind/superhuman/blob/40c1a885f5c9a8fee7fd857fce1d661ceb8210d9/imobench/answerbench_v2.csv) and local copies.
+
+| Option | Purpose |
+| --- | --- |
+| `--output-dir PATH` | Destination (required) |
+| `--limit N` | Generate at most N tasks |
+| `--overwrite` | Replace existing task directories |
+| `--task-ids` | Select by directory name, full name, or upstream ID |
+| `--split full`, `--split parity` | All 400 tasks or the 40-task comparison set |
+| `--source-csv PATH` | Use a local CSV |
+
+Unknown IDs and existing task directories without `--overwrite` stop generation.
 
 ## Comparison with Original Benchmark (Parity)
 
@@ -153,7 +147,14 @@ The adapter uses the NeMo-Skills prompt verbatim. Compared with Appendix A.5, it
 ### Network support
 
 Harbor 0.31.0 rejects environments that can’t switch network policy after startup. Runloop, SkyPilot, Kernel, Blaxel, and Mosaic don’t support this switch. On Novita, the restriction applies only in Docker Compose mode.
+
 Agents outside Harbor’s “installed agents” category that call a model API from the container need `--allow-agent-host` for that host.
+
+## Installation / Prerequisites
+
+Use Python 3.12+, uv, Docker, and Harbor. Install Harbor with `uv tool install harbor`. Tested with Harbor 0.31.0 and Docker.
+
+Run commands from the repository root. Generation needs raw GitHub access unless you supply a CSV. Builds need Docker Hub and PyPI. The verifier needs the judge API.
 
 ## Troubleshooting
 
