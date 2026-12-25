@@ -123,17 +123,20 @@ Use [NeMo-Skills](https://github.com/NVIDIA-NeMo/Skills/tree/b123c1ac994f105a062
 | Judge returns multiple `\boxed` verdicts | Reads the first | Reads the last |
 | Judge returns no verdict | Counts the answer as wrong | Treats grading as a failure |
 | Solver tools | No tools | Shell with Python |
-| Malformed algebra problem 036 | Reads the broken CSV row | Repairs it in memory |
+| `algebra-036` (outside the parity subset) | Reads the malformed row | Restores the missing quote |
+| `geometry-004` (in the parity subset) | Reads `45752` | Restores `4, 5` |
 
-The parity subset excludes algebra problem 036.
+Before running the 40-task comparison, change the reference answer for `geometry-004` to `4, 5` in NeMo-Skills so both runs use the same answer.
 
 ## Notes & Caveats
 
-### One CSV repair
+### Two CSV repairs
 
 In `answerbench_v2.csv`, line 154 lacks the closing quote on the problem for `imo-bench-algebra-036`. CSV readers then expose the reference answer in the question and read “Algebra” as the answer.
 
-After verifying the digest, the generator restores the quote in memory. The row matches v1 except for an extra newline in the v1 answer. The issue remains unreported upstream.
+After verifying the digest, the generator restores the quote in memory. The row matches v1 except for an extra newline in the v1 answer. [Issue #13](https://github.com/google-deepmind/superhuman/issues/13) reported the bug in March. [PR #18](https://github.com/google-deepmind/superhuman/pull/18) proposes the same fix and remains unmerged.
+
+For `geometry-004`, v2 lists the spreadsheet date serial `45752` as the answer. The adapter restores the original v1 answer, `4, 5`. See [issue #14](https://github.com/google-deepmind/superhuman/issues/14).
 
 Other quirks remain unchanged, including stray quotes around `number_theory-055`, a missing closing `$` in the `geometry-096` answer, and surrounding whitespace in some answers.
 
@@ -143,11 +146,14 @@ Each problem includes instructions to write to `/app/answer.txt` and the sentenc
 
 [Google’s deprecation notice](https://ai.google.dev/gemini-api/docs/deprecations#gemini-2.5-pro-deprecated-models) says that since December 1, 2026, the Gemini API has routed `gemini-2.5-pro` requests to `gemini-3.8-flash`. Requesting the paper’s model by name no longer reproduces its judge.
 
-Verdicts can vary. Answers may contain instructions that influence the judge. The adapter adds no prompt-injection defenses. The copied prompt changes only the heading level of `# Output example:`.
+Verdicts can vary. Answers may contain instructions that influence the judge. The adapter adds no prompt-injection defenses.
+
+The adapter uses the NeMo-Skills prompt verbatim. Compared with Appendix A.5, it changes `Output exmaple:` to `# Output example:` and renames all three placeholders.
 
 ### Network support
 
-Harbor 0.31.0 rejects environments that can’t switch network policy after startup, including some modes of Runloop, SkyPilot, Kernel, Blaxel, Mosaic, and Novita. Agents outside Harbor’s “installed agents” category that call a model API from the container need `--allow-agent-host` for that host.
+Harbor 0.31.0 rejects environments that can’t switch network policy after startup. Runloop, SkyPilot, Kernel, Blaxel, and Mosaic don’t support this switch. On Novita, the restriction applies only in Docker Compose mode.
+Agents outside Harbor’s “installed agents” category that call a model API from the container need `--allow-agent-host` for that host.
 
 ## Troubleshooting
 
@@ -155,7 +161,7 @@ Harbor 0.31.0 rejects environments that can’t switch network policy after star
 | --- | --- |
 | `RewardFileNotFoundError` | After four judge failures, check `/logs/verifier/judge.json` for the error type, HTTP status, and provider code. |
 | `has SHA-256 ..., not the pinned one` | Use the unedited CSV from the pinned commit. |
-| `Environment variable 'OPENAI_API_KEY' not found` | Export the key on the host before launching Harbor. |
+| `harbor run` lists `OPENAI_API_KEY` in the **Missing Environment Variables** table | Export `OPENAI_API_KEY` in the host shell and rerun the command. |
 
 ## Citation
 
