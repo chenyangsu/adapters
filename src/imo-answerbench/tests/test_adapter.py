@@ -50,12 +50,14 @@ def test_names_are_unique_and_stable(problems, tasks):
     }
 
 
-def test_broken_upstream_row_is_repaired(problems):
+def test_broken_upstream_rows_are_repaired(problems):
     assert all(all(vars(p).values()) for p in problems)
-    broken = next(p for p in problems if p.problem_id == "imo-bench-algebra-036")
+    by_id = {p.problem_id: p for p in problems}
+    broken = by_id["imo-bench-algebra-036"]
     assert broken.problem.endswith("\\]\n")
     assert broken.answer == r"$Y(x)=A+\frac{B}{x}-x$"
     assert (broken.category, broken.source) == ("Algebra", "Iran 2002")
+    assert by_id["imo-bench-geometry-004"].answer == "4, 5"
 
 
 def test_agent_sees_the_problem_and_nothing_else(problems, tasks):

@@ -58,6 +58,9 @@ def load_problems(source_csv: Path | None = None) -> list[Problem]:
     # In imo-bench-algebra-036 the quote that closes the problem is missing. A CSV
     # reader would put the answer into the problem and shift the other columns.
     text = data.decode("utf-8").replace('\\]\n,"$Y(x)=', '\\]\n","$Y(x)=')
+    # In imo-bench-geometry-004 the answer "4, 5" was turned into a spreadsheet date,
+    # 45752 = 5 April 2025. The first version of the file still has "4, 5".
+    text = text.replace('",45752,Geometry,', '","4, 5",Geometry,')
     _header, *rows = csv.reader(io.StringIO(text, newline=""), strict=True)
     return [Problem(*row) for row in rows]
 
