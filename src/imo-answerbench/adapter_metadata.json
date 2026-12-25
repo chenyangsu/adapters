@@ -1,7 +1,7 @@
 [
   {
     "adapter_name": "imo-answerbench",
-    "adapter_builders": ["Chen-Yang Su"],
+    "adapter_builders": ["Chen-Yang Su (cysu@stanford.edu)"],
     "original_benchmark": [
       {
         "split": "full",
