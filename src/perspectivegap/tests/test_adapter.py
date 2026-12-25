@@ -1,19 +1,19 @@
 """Offline tests, except that the first use downloads the pinned upstream archive.
 
 Set PERSPECTIVEGAP_ARCHIVE to a local copy of the archive to run without a network.
-The prompt-writing scorer needs the Qwen tokenizer from Hugging Face; the tests
-that call it are skipped when it cannot be loaded.
+The prompt-writing scorer needs the Qwen tokenizer from Hugging Face. The test that
+uses it is skipped when it cannot be loaded; another one runs with a stand-in.
 """
 
 import hashlib
 import importlib.util
 import json
 import os
-import sys
 import tomllib
 from pathlib import Path
 
 import pytest
+import tokenizers
 
 from perspectivegap.adapter import (
     MANIFEST_PATH,
@@ -83,10 +83,11 @@ def score(scoring, task_dir: Path, answer: str | None) -> dict:
     )[evaluation["task"]]
 
 
-def tokenizer_works(scoring) -> bool:
+def tokenizer_reachable(scoring) -> bool:
+    """Only loading may fail here; a scorer that breaks later must fail its test."""
     try:
-        scoring.token_sequence("the tokenizer is reachable")
-    except Exception:  # noqa: BLE001 - any failure means "cannot test this here"
+        scoring._tokenizer()
+    except Exception:  # noqa: BLE001 - the library raises a bare Exception
         return False
     return True
 
@@ -96,7 +97,9 @@ def test_one_task_per_scenario_seed_and_question(all_tasks, written):
     assert len(list(written.iterdir())) == 440
     assert len({task.directory for task in all_tasks}) == 440
     assert len({task.task_name for task in all_tasks}) == 440
-    assert {task.scenario_id for task in all_tasks} == {f"pg_{n:03}" for n in range(110)}
+    assert {task.scenario_id for task in all_tasks} == {
+        f"pg_{n:03}" for n in range(110)
+    }
 
 
 def test_names_are_stable_and_registry_safe(all_tasks):
@@ -104,7 +107,7 @@ def test_names_are_stable_and_registry_safe(all_tasks):
         assert task.directory == (
             f"perspectivegap__{task.scenario_id}__seed{task.seed}__{task.task}"
         )
-        assert task.task_name == f"WhymustIhaveaname/{task.directory}"
+        assert task.task_name == f"whymustihaveaname/{task.directory}"
         assert task.directory.replace("_", "").isalnum()
 
 
@@ -182,13 +185,37 @@ def test_role_assignment_oracle_passes(scoring, written):
         assert score(scoring, task_dir, read_oracle_answer(task_dir))["pass"]
 
 
-def test_prompt_writing_oracle_passes(scoring, written):
-    if not tokenizer_works(scoring):
-        pytest.skip("the Qwen tokenizer is not reachable here")
+def assert_prompt_writing_oracle_passes(scoring, written):
     task_dirs = sorted(written.glob("*prompt_writing"))
     assert len(task_dirs) == 220
     for task_dir in task_dirs:
         assert score(scoring, task_dir, read_oracle_answer(task_dir))["pass"]
+        assert not score(scoring, task_dir, "# nobody\n\nnothing")["pass"]
+
+
+def test_prompt_writing_oracle_passes(scoring, written):
+    if not tokenizer_reachable(scoring):
+        pytest.skip("the Qwen tokenizer is not reachable here")
+    assert_prompt_writing_oracle_passes(scoring, written)
+
+
+def test_prompt_writing_scorer_runs_on_the_pinned_library(
+    scoring, written, monkeypatch
+):
+    """Runs offline: the real library and scorer, with a word-level stand-in vocabulary."""
+    dockerfile = next(written.glob("*/tests/Dockerfile")).read_text()
+    assert f"tokenizers=={tokenizers.__version__}" in dockerfile
+
+    stand_in = tokenizers.Tokenizer(tokenizers.models.WordLevel(unk_token="[UNK]"))
+    stand_in.pre_tokenizer = tokenizers.pre_tokenizers.Whitespace()
+    stand_in.train_from_iterator(
+        (read_oracle_answer(path) for path in written.glob("*prompt_writing")),
+        tokenizers.trainers.WordLevelTrainer(
+            special_tokens=["[UNK]"], show_progress=False
+        ),
+    )
+    monkeypatch.setattr(scoring, "_TOKENIZER", stand_in)
+    assert_prompt_writing_oracle_passes(scoring, written)
 
 
 def test_wrong_and_missing_answers_score_zero(scoring, written):
@@ -226,4 +253,3 @@ def test_grade_writes_the_reward(written, tmp_path, monkeypatch):
     written_score = json.loads((tmp_path / "verifier/score.json").read_text())
     assert written_score["role_assignment"]["metrics"]["strict_pass"] == 1.0
     assert written_score["task"] == "role_assignment"
-

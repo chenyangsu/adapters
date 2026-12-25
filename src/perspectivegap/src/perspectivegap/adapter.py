@@ -74,7 +74,7 @@ class Task:
 
     @property
     def task_name(self) -> str:
-        return f"{UPSTREAM_REPO.split('/')[0]}/{self.directory}"
+        return f"{UPSTREAM_REPO.split('/')[0].lower()}/{self.directory}"
 
     @property
     def evaluation_id(self) -> str:
@@ -136,7 +136,9 @@ def download_upstream(destination: Path, archive: Path | None = None) -> None:
                 target.write_bytes(data)
     missing = sorted(path for path in wanted if not (destination / path).is_file())
     if missing:
-        raise ValueError(f"the archive is missing {len(missing)} pinned files: {missing}")
+        raise ValueError(
+            f"the archive is missing {len(missing)} pinned files: {missing}"
+        )
 
 
 def load_upstream_renderer(upstream: Path) -> ModuleType:
@@ -249,7 +251,8 @@ class PerspectivegapAdapter:
             {"heredoc": ORACLE_HEREDOC, "answer": answer},
         )
         self._fill_file(
-            task_dir / "tests/Dockerfile", {"tokenizer_setup": TOKENIZER_SETUP[task.task]}
+            task_dir / "tests/Dockerfile",
+            {"tokenizer_setup": TOKENIZER_SETUP[task.task]},
         )
 
         # The scorer and its licence, copied byte for byte from the pinned commit.
