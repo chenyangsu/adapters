@@ -1,0 +1,20 @@
+$ harbor run -p gen/imo-400-ca -a oracle -o jobs --job-name imo-oracle400 -n 4 -y
+  400/400 Mean: 1.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1:01:28 0:00:00
+imo-400-ca • oracle
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│    400 │          0 │ 1.000 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 1.0    │   400 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 1h 1m 30s
+Results written to jobs/imo-oracle400/result.json
+Inspect results by running `harbor view jobs`
+Share results by running `harbor upload jobs/imo-oracle400`
