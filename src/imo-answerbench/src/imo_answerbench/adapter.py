@@ -2,11 +2,13 @@
 
 import csv
 import hashlib
+import http.client
 import io
 import json
 import re
 import shlex
 import shutil
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -47,8 +49,14 @@ class Problem:
 def load_problems(source_csv: Path | None = None) -> list[Problem]:
     """Read the pinned upstream file, from a local copy if one is given."""
     if source_csv is None:
-        with urllib.request.urlopen(SOURCE_URL, timeout=60) as response:
-            data = response.read()
+        try:
+            with urllib.request.urlopen(SOURCE_URL, timeout=60) as response:
+                data = response.read()
+        except (urllib.error.URLError, http.client.HTTPException, OSError) as error:
+            raise RuntimeError(
+                f"Failed to download {SOURCE_URL}: {error}. "
+                "Check network access or pass a local copy with --source-csv."
+            ) from error
     else:
         data = source_csv.read_bytes()
     digest = hashlib.sha256(data).hexdigest()
@@ -96,6 +104,10 @@ class ImoAnswerbenchAdapter:
         split: str = "full",
         source_csv: Path | None = None,
     ):
+        if limit is not None and (
+            isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0
+        ):
+            raise ValueError(f"limit must be a positive integer, got {limit!r}")
         self.output_dir = output_dir
         self.limit = limit
         self.overwrite = overwrite
@@ -105,6 +117,21 @@ class ImoAnswerbenchAdapter:
 
     def run(self) -> None:
         problems = self.select(load_problems(self.source_csv))
+        if not self.overwrite:
+            existing = [
+                self.output_dir / problem.directory
+                for problem in problems
+                if (self.output_dir / problem.directory).exists()
+            ]
+            if existing:
+                if len(existing) == 1:
+                    raise FileExistsError(f"{existing[0]} exists; use --overwrite")
+                preview = ", ".join(str(path) for path in existing[:5])
+                more = f" (+{len(existing) - 5} more)" if len(existing) > 5 else ""
+                raise FileExistsError(
+                    f"{len(existing)} target directories already exist "
+                    f"({preview}{more}); use --overwrite"
+                )
         for problem in problems:
             self.write_task(problem)
         print(f"Wrote {len(problems)} tasks to {self.output_dir}")

@@ -58,13 +58,30 @@ def parse_verdict(reply: str) -> int | None:
 
 def ask_judge(prompt: str, details: dict) -> int | None:
     """Return the verdict, or None if no attempt gave one. Add a record to details."""
-    client = OpenAI(
-        base_url=os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1",
-        max_retries=0,
-        timeout=240,
-    )
-    model = os.environ["JUDGE_MODEL"]
-    details.update(requested_model=model, attempts=[])
+    model = os.environ.get("JUDGE_MODEL") or ""
+    details.update(requested_model=model or None, attempts=[])
+    if not model:
+        details["attempts"].append(
+            {
+                "error": "ValueError",
+                "codes": [None, None],
+                "detail": "JUDGE_MODEL is not set",
+            }
+        )
+        return None
+    try:
+        client = OpenAI(
+            base_url=os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1",
+            max_retries=0,
+            timeout=240,
+        )
+    except (OpenAIError, ValueError) as error:
+        codes = [getattr(error, name, None) for name in ("status_code", "code")]
+        entry: dict = {"error": type(error).__name__, "codes": codes}
+        if not os.environ.get("OPENAI_API_KEY"):
+            entry["detail"] = "OPENAI_API_KEY is not set"
+        details["attempts"].append(entry)
+        return None
     for attempt in range(ATTEMPTS):
         if attempt:
             time.sleep(FIRST_WAIT_SEC * 2 ** (attempt - 1))

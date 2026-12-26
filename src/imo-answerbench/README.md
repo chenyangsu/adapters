@@ -18,7 +18,7 @@ Standard Harbor agents have public network access during installation and `no-ne
 
 - **Invalid answers** score 0 without a judge call. This covers missing files, directories, empty or whitespace-only content, invalid UTF-8, NUL bytes, and answers over 100,000 characters.
 - **Valid answers** go to the judge after trimming, even on exact matches.
-- **Judge failures** trigger retries after 5, 10, and 20 seconds. After four failed attempts the verifier exits nonzero without a reward. Harbor records an error.
+- **Judge failures** trigger retries after 5, 10, and 20 seconds. After four failed attempts (or a client setup failure such as a missing `OPENAI_API_KEY`), the verifier writes `judge.json` and exits nonzero without a reward file. In Harbor 0.31.0, this raises `RewardFileNotFoundError` (`should_retry=False`, `has_valid_reward=False`). The job finishes without crashing, records the trial under `n_errors` and `exception_stats`, and excludes it from both the numerator and denominator of the mean reward. Confirm `n_errors == 0` when reading reported accuracy.
 
 `/logs/verifier/judge.json` records the requested model, each response’s model ID, raw replies, and the reason for the result.
 
@@ -113,6 +113,7 @@ Use [NeMo-Skills](https://github.com/NVIDIA-NeMo/Skills/tree/b123c1ac994f105a062
 
 | Case | NeMo-Skills | Harbor adapter |
 | --- | --- | --- |
+| Solver prompt and answer extraction | Uses `generic/math` (`\boxed{}` format) and extracts the boxed answer before judging | Uses `instruction.md` (`/app/answer.txt`, "A proof is not needed") and passes the entire trimmed file to the judge |
 | Extracted answer matches the reference text | Awards 1 immediately | Calls the judge |
 | Judge returns multiple `\boxed` verdicts | Reads the first | Reads the last |
 | Judge returns no verdict | Counts the answer as wrong | Treats grading as a failure |
@@ -142,7 +143,7 @@ Each problem includes instructions to write to `/app/answer.txt` and the sentenc
 
 Verdicts can vary. Answers may contain instructions that influence the judge. The adapter adds no prompt-injection defenses.
 
-The adapter uses the NeMo-Skills prompt verbatim. Compared with Appendix A.5, it changes `Output exmaple:` to `# Output example:` and renames all three placeholders.
+The adapter uses the NeMo-Skills prompt verbatim. Compared with Appendix A.5, it changes `Output exmaple:` to `# Output example:` and renames all three placeholders. It keeps the upstream NeMo-Skills numbering jump from section 1 to section 3 and its reference to an absent "Extraction Protocol".
 
 ### Network support
 
@@ -160,7 +161,7 @@ Run commands from the repository root. Generation needs raw GitHub access unless
 
 | Message | What to check |
 | --- | --- |
-| `RewardFileNotFoundError` | After four judge failures, check `/logs/verifier/judge.json` for the error type, HTTP status, and provider code. |
+| `RewardFileNotFoundError` | After four judge failures or a client setup error (such as a missing `OPENAI_API_KEY`), check `/logs/verifier/judge.json` for the error type, HTTP status, provider code, and detail. |
 | `has SHA-256 ..., not the pinned one` | Use the unedited CSV from the pinned commit. |
 | `harbor run` lists `OPENAI_API_KEY` in the **Missing Environment Variables** table | Export `OPENAI_API_KEY` in the host shell and rerun the command. |
 

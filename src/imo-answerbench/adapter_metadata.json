@@ -7,7 +7,7 @@
         "split": "full",
         "size": 400,
         "harness": "llm",
-        "supported_agents": ["None"],
+        "supported_agents": [],
         "adaptable": true,
         "notes": "answerbench_v2.csv, 100 problems per category. Upstream has no evaluation code. The paper grades with an LLM judge (AnswerAutoGrader)."
       }
@@ -19,9 +19,9 @@
         "parity_benchmark_size": 40,
         "parity_sampling_rate": 0.1,
         "registry_benchmark_size": 400,
-        "added_agents": ["None"],
-        "parity_matching_agents": ["None"],
-        "parity_unmatching_agents": ["None"],
+        "added_agents": [],
+        "parity_matching_agents": [],
+        "parity_unmatching_agents": [],
         "parity_costs": null,
         "notes": "Parity has not been run. The proposed subset has 40 tasks, 10 per category (--split parity). The registry size is planned."
       }

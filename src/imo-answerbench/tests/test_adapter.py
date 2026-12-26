@@ -4,10 +4,13 @@ import json
 import subprocess
 import sys
 import tomllib
+import urllib.error
+import urllib.request
 from types import SimpleNamespace
 
 import pytest
 
+from imo_answerbench import main as cli_main
 from imo_answerbench.adapter import (
     TEMPLATE_DIR,
     ImoAnswerbenchAdapter,
@@ -209,3 +212,93 @@ def test_judge_failure_writes_no_reward(run_grader, reply):
     reward, log, calls = run_grader(b"7", [reply] * grade.ATTEMPTS)
     assert reward is None
     assert (len(calls), log["reason"]) == (grade.ATTEMPTS, "judge failed")
+
+
+def test_missing_api_key_writes_judge_json_and_no_reward(tmp_path, monkeypatch):
+    (tmp_path / "task.json").write_text('{"problem": "P", "answer": "7"}')
+    (tmp_path / "judge_prompt.txt").write_text("{predicted_answer}={expected_answer}")
+    answer = tmp_path / "answer.txt"
+    answer.write_text("7")
+    monkeypatch.setattr(grade, "TESTS", tmp_path)
+    monkeypatch.setattr(grade, "LOGS", tmp_path)
+    monkeypatch.setattr(grade, "ANSWER", answer)
+    monkeypatch.setenv("JUDGE_MODEL", "fake-judge")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    with pytest.raises(SystemExit) as exc_info:
+        grade.main()
+
+    assert exc_info.value.code
+    assert not (tmp_path / "reward.txt").exists()
+    log = json.loads((tmp_path / "judge.json").read_text())
+    assert log["requested_model"] == "fake-judge"
+    assert log["reason"] == "judge failed"
+    assert len(log["attempts"]) == 1
+    assert log["attempts"][0]["error"] == "OpenAIError"
+    assert log["attempts"][0]["detail"] == "OPENAI_API_KEY is not set"
+
+
+def test_missing_judge_model_writes_judge_json_and_no_reward(tmp_path, monkeypatch):
+    (tmp_path / "task.json").write_text('{"problem": "P", "answer": "7"}')
+    (tmp_path / "judge_prompt.txt").write_text("{predicted_answer}={expected_answer}")
+    answer = tmp_path / "answer.txt"
+    answer.write_text("7")
+    monkeypatch.setattr(grade, "TESTS", tmp_path)
+    monkeypatch.setattr(grade, "LOGS", tmp_path)
+    monkeypatch.setattr(grade, "ANSWER", answer)
+    monkeypatch.delenv("JUDGE_MODEL", raising=False)
+
+    with pytest.raises(SystemExit) as exc_info:
+        grade.main()
+
+    assert exc_info.value.code
+    assert not (tmp_path / "reward.txt").exists()
+    log = json.loads((tmp_path / "judge.json").read_text())
+    assert log["requested_model"] is None
+    assert log["reason"] == "judge failed"
+    assert log["attempts"][0]["detail"] == "JUDGE_MODEL is not set"
+
+
+def test_run_prechecks_existing_directories_before_writing(
+    problems, tmp_path, monkeypatch
+):
+    first, second = problems[0], problems[1]
+    (tmp_path / second.directory).mkdir()
+    monkeypatch.setattr(
+        "imo_answerbench.adapter.load_problems", lambda _source=None: problems
+    )
+    adapter = ImoAnswerbenchAdapter(
+        tmp_path, task_ids=[first.directory, second.directory]
+    )
+
+    with pytest.raises(FileExistsError, match=second.directory):
+        adapter.run()
+
+    assert not (tmp_path / first.directory).exists()
+
+
+@pytest.mark.parametrize("bad_limit", [0, -1, -10, False])
+def test_limit_must_be_positive(tmp_path, bad_limit):
+    with pytest.raises(ValueError, match="positive integer"):
+        ImoAnswerbenchAdapter(tmp_path, limit=bad_limit)
+
+
+@pytest.mark.parametrize("raw_limit", ["0", "-2"])
+def test_cli_rejects_non_positive_limit(tmp_path, monkeypatch, raw_limit):
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["imo-answerbench", "--output-dir", str(tmp_path), "--limit", raw_limit],
+    )
+    with pytest.raises(SystemExit) as exc_info:
+        cli_main.main()
+    assert exc_info.value.code == 2
+
+
+def test_load_problems_network_error_mentions_source_csv(monkeypatch):
+    def fail(*_args, **_kwargs):
+        raise urllib.error.URLError("offline")
+
+    monkeypatch.setattr(urllib.request, "urlopen", fail)
+    with pytest.raises(RuntimeError, match="--source-csv"):
+        load_problems()
