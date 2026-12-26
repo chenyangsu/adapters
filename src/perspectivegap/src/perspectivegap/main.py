@@ -6,10 +6,19 @@ from pathlib import Path
 from perspectivegap.adapter import TASKS, PerspectivegapAdapter
 
 
+def positive_int(text: str) -> int:
+    value = int(text)
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"{value} is not a positive number")
+    return value
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate the PerspectiveGap tasks")
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--limit", type=int, help="write at most this many tasks")
+    parser.add_argument(
+        "--limit", type=positive_int, help="write at most this many tasks"
+    )
     parser.add_argument("--overwrite", action="store_true", help="replace tasks")
     parser.add_argument(
         "--task-ids",

@@ -198,6 +198,7 @@ class PerspectivegapAdapter:
             tasks = self.select(build_tasks(upstream))
             scorer = (upstream / "src/perspective_gap/scoring.py").read_bytes()
             licence = (upstream / "LICENSE").read_bytes()
+            self.check_targets(tasks)
             for task in tasks:
                 self.write_task(task, scorer, licence)
         print(f"Wrote {len(tasks)} tasks to {self.output_dir}")
@@ -217,11 +218,20 @@ class PerspectivegapAdapter:
             tasks = [task for task in tasks if task.names & wanted]
         return tasks[: self.limit]
 
+    def check_targets(self, tasks: list[Task]) -> None:
+        """Refuse before the first write, so a dataset is never left half replaced."""
+        if self.overwrite:
+            return
+        existing = [t for t in tasks if (self.output_dir / t.directory).exists()]
+        if existing:
+            raise FileExistsError(
+                f"{len(existing)} of {len(tasks)} tasks exist in {self.output_dir}, "
+                f"such as {existing[0].directory}; use --overwrite"
+            )
+
     def write_task(self, task: Task, scorer: bytes, licence: bytes) -> None:
         task_dir = self.output_dir / task.directory
         if task_dir.exists():
-            if not self.overwrite:
-                raise FileExistsError(f"{task_dir} exists; use --overwrite")
             shutil.rmtree(task_dir)
         shutil.copytree(
             TEMPLATE_DIR, task_dir, ignore=shutil.ignore_patterns("__pycache__")

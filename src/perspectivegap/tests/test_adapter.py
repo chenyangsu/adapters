@@ -24,6 +24,7 @@ from perspectivegap.adapter import (
     download_upstream,
     parity_subset,
 )
+from perspectivegap.main import main
 
 ARCHIVE = os.environ.get("PERSPECTIVEGAP_ARCHIVE")
 SOURCE_ARCHIVE = Path(ARCHIVE) if ARCHIVE else None
@@ -253,3 +254,24 @@ def test_grade_writes_the_reward(written, tmp_path, monkeypatch):
     written_score = json.loads((tmp_path / "verifier/score.json").read_text())
     assert written_score["role_assignment"]["metrics"]["strict_pass"] == 1.0
     assert written_score["task"] == "role_assignment"
+
+
+def test_existing_tasks_stop_the_run_before_anything_is_written(all_tasks, tmp_path):
+    second = all_tasks[1]
+    (tmp_path / second.directory).mkdir()
+    adapter = PerspectivegapAdapter(tmp_path, limit=2, source_archive=SOURCE_ARCHIVE)
+    with pytest.raises(FileExistsError, match="1 of 2 tasks exist"):
+        adapter.run()
+    assert [path.name for path in tmp_path.iterdir()] == [second.directory]
+    adapter.overwrite = True
+    adapter.run()
+    assert (tmp_path / second.directory / "task.toml").is_file()
+
+
+@pytest.mark.parametrize("limit", ["0", "-1"])
+def test_limit_must_be_positive(limit, monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        "sys.argv", ["perspectivegap", "--output-dir", str(tmp_path), "--limit", limit]
+    )
+    with pytest.raises(SystemExit):
+        main()
