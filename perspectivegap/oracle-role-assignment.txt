@@ -1,0 +1,20 @@
+$ git log -1 --format="%h %s"
+063537ed Fix the PerspectiveGap grader's tokenizers pin
+$ harbor run -c src/perspectivegap/perspectivegap.yaml -n 8   # --split role_assignment
+  220/220 Mean: 1.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:19:45 0:00:00
+perspectivegap • oracle
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│    220 │          0 │ 1.000 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 1.0    │   220 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 19m 46s
+Results written to jobs/2026-12-25__23-49-51/result.json
