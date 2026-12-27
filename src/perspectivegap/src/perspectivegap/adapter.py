@@ -180,6 +180,16 @@ def build_tasks(upstream: Path) -> list[Task]:
     ]
 
 
+def upstream_prompt(instruction: str) -> str:
+    """The upstream prompt inside a task's instruction, without the adapter's ending."""
+    template = (TEMPLATE_DIR / "instruction.md").read_text(encoding="utf-8")
+    ending = template.removeprefix("{prompt}").rstrip()
+    body = instruction.rstrip()
+    if not body.endswith(ending):
+        raise ValueError("the instruction does not end like the adapter's template")
+    return body.removesuffix(ending)
+
+
 def parity_subset(tasks: list[Task]) -> list[Task]:
     """Both questions and both seeds for the scenarios with the lowest ID hash."""
     scenario_ids = sorted(

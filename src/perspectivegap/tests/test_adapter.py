@@ -9,6 +9,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import tomllib
 from pathlib import Path
 
@@ -21,10 +22,12 @@ from perspectivegap.adapter import (
     TASKS,
     TOKENIZER_REVISION,
     TOKENIZER_SHA256,
+    UPSTREAM_COMMIT,
     PerspectivegapAdapter,
     build_tasks,
     download_upstream,
     parity_subset,
+    upstream_prompt,
 )
 from perspectivegap.main import main
 
@@ -167,6 +170,21 @@ def test_task_toml_is_valid_and_named(all_tasks, written):
         assert config["artifacts"] == ["/app/answer.txt"]
         assert config["agent"]["network_mode"] == "no-network"
         assert config["verifier"]["environment"]["network_mode"] == "no-network"
+
+
+def test_the_original_side_runs_the_parity_scenarios(all_tasks):
+    script = Path(__file__).parents[1] / "parity/run_original.sh"
+    listed = re.search(r"^scenarios=(.*)$", script.read_text(), re.MULTILINE)
+    assert listed is not None
+    expected = {task.scenario_id for task in parity_subset(all_tasks)}
+    assert sorted(expected) == listed[1].split(",")
+    assert f"commit={UPSTREAM_COMMIT}" in script.read_text()
+
+
+def test_the_upstream_prompt_can_be_read_back_from_the_instruction(all_tasks, written):
+    for task in all_tasks:
+        instruction = (written / task.directory / "instruction.md").read_text()
+        assert upstream_prompt(instruction) == task.prompt
 
 
 def test_scorer_is_copied_verbatim(written):
