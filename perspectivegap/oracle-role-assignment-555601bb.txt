@@ -1,0 +1,20 @@
+$ git log -1 --format="%h %s"   # both FROM lines point at a local python:3.12-slim with tokenizers 0.23.1
+555601bb Pin the PerspectiveGap tokenizer and clear lint findings
+$ harbor run -p pg_n2 -a oracle -n 8   # --split role_assignment
+  220/220 Mean: 1.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:21:25 0:00:00
+pg_n2 • oracle
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│    220 │          0 │ 1.000 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 1.0    │   220 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 21m 25s
+Results written to /tmp/pg_jobs/role220_555601bb/result.json

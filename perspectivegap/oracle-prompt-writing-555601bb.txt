@@ -1,0 +1,20 @@
+$ git log -1 --format="%h %s"
+555601bb Pin the PerspectiveGap tokenizer and clear lint findings
+$ harbor run -p tasks -a oracle -n 4   # --split prompt_writing
+  220/220 Mean: 1.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:34:02 0:00:00
+tasks • oracle
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│    220 │          0 │ 1.000 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 1.0    │   220 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 34m 3s
+Results written to jobs/prompt220_next/result.json
