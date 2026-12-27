@@ -9,7 +9,7 @@
     "number_of_runs": 0,
     "notes": "Parity has not been run. Agent, model and number of runs are to be agreed with the maintainers. The original side is the upstream model runner (scripts/run_model_predictions.py) scored with scripts/score_predictions.py.",
     "original_parity_repo": null,
-    "adapter_pr": null,
+    "adapter_pr": ["https://github.com/harbor-index/adapters/pull/160"],
     "dataset_pr": null,
     "parity_pr": null,
     "metrics": [

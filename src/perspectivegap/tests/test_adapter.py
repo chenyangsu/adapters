@@ -163,6 +163,8 @@ def test_task_toml_is_valid_and_named(all_tasks, written):
         assert config["metadata"]["task_type"] == task.task
         assert config["metadata"]["upstream_shuffle_seed"] == task.seed
         assert config["artifacts"] == ["/app/answer.txt"]
+        assert config["agent"]["network_mode"] == "no-network"
+        assert config["verifier"]["environment"]["network_mode"] == "no-network"
 
 
 def test_scorer_is_copied_verbatim(written):
@@ -177,6 +179,7 @@ def test_the_verifier_image_fetches_the_tokenizer_only_when_it_is_used(written):
         dockerfile = (task_dir / "tests/Dockerfile").read_text()
         needs_tokenizer = task_dir.name.endswith("prompt_writing")
         assert ("from_pretrained" in dockerfile) == needs_tokenizer
+        assert ("ENV HF_HUB_OFFLINE=1" in dockerfile) == needs_tokenizer
 
 
 def test_role_assignment_oracle_passes(scoring, written):
@@ -254,6 +257,15 @@ def test_grade_writes_the_reward(written, tmp_path, monkeypatch):
     written_score = json.loads((tmp_path / "verifier/score.json").read_text())
     assert written_score["role_assignment"]["metrics"]["strict_pass"] == 1.0
     assert written_score["task"] == "role_assignment"
+
+    # A correct answer that is oversized or reached through a link is refused.
+    monkeypatch.setattr(grade, "MAX_ANSWER_BYTES", answer_path.stat().st_size - 1)
+    assert grade.main() == 0
+    assert (tmp_path / "verifier/reward.txt").read_text() == "0.0\n"
+    monkeypatch.undo()
+    monkeypatch.setattr(grade, "ANSWER_PATH", tmp_path / "link.txt")
+    grade.ANSWER_PATH.symlink_to(answer_path)
+    assert grade.read_answer()[0] is None
 
 
 def test_existing_tasks_stop_the_run_before_anything_is_written(all_tasks, tmp_path):

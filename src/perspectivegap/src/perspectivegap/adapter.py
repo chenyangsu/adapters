@@ -48,9 +48,10 @@ TOKENIZER_SETUP = {
     ),
     "prompt_writing": (
         "# scoring.py calls Tokenizer.from_pretrained; cache it while the image is\n"
-        "# built so that the verifier itself needs no network.\n"
+        "# built, then read only the cache, because grading has no network.\n"
         'RUN python -c "from tokenizers import Tokenizer; '
         f"Tokenizer.from_pretrained('{TOKENIZER_NAME}')\"\n"
+        "ENV HF_HUB_OFFLINE=1\n"
     ),
 }
 

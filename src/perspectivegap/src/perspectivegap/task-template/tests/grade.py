@@ -19,14 +19,22 @@ from scoring import score_prediction  # noqa: E402  (after sys.path)
 ANSWER_PATH = Path("/app/answer.txt")
 EVALUATION_PATH = Path("/tests/evaluation.json")
 VERIFIER_DIR = Path("/logs/verifier")
+MAX_ANSWER_BYTES = 1_000_000
+
+
+def read_answer() -> tuple[str | None, str]:
+    """The answer, or None and the reason why it is scored as an empty one."""
+    if ANSWER_PATH.is_symlink() or not ANSWER_PATH.is_file():
+        return None, "/app/answer.txt is missing or not a regular file"
+    if ANSWER_PATH.stat().st_size > MAX_ANSWER_BYTES:
+        return None, f"/app/answer.txt is larger than {MAX_ANSWER_BYTES} bytes"
+    return ANSWER_PATH.read_text(encoding="utf-8", errors="replace"), ""
 
 
 def main() -> int:
     evaluation = json.loads(EVALUATION_PATH.read_text(encoding="utf-8"))
     task = evaluation["task"]
-    response = None
-    if ANSWER_PATH.is_file():
-        response = ANSWER_PATH.read_text(encoding="utf-8", errors="replace")
+    response, problem = read_answer()
 
     result = score_prediction(
         evaluation,
@@ -47,7 +55,7 @@ def main() -> int:
     (VERIFIER_DIR / "reward.txt").write_text(f"{reward}\n", encoding="utf-8")
 
     if response is None:
-        print("no /app/answer.txt; scored as an empty answer")
+        print(f"{problem}; scored as an empty answer")
     print(f"{task}: strict_pass={scored['pass']} reward={reward}")
     print(json.dumps(scored["metrics"], indent=2))
     return 0
