@@ -1,0 +1,20 @@
+$ git log -1 --format="%h %s"
+14e66b5d Harden the PerspectiveGap grader after review
+$ harbor run -p tasks_pw2 -a oracle -n 4   # --split prompt_writing
+  220/220 Mean: 1.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:32:22 0:00:00
+tasks_pw2 • oracle
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│    220 │          0 │ 1.000 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 1.0    │   220 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 32m 23s
+Results written to prompt-writing-220-14e66b5d/result.json
