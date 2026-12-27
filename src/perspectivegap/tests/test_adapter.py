@@ -19,6 +19,8 @@ from perspectivegap.adapter import (
     MANIFEST_PATH,
     SHUFFLE_SEEDS,
     TASKS,
+    TOKENIZER_REVISION,
+    TOKENIZER_SHA256,
     PerspectivegapAdapter,
     build_tasks,
     download_upstream,
@@ -180,6 +182,8 @@ def test_the_verifier_image_fetches_the_tokenizer_only_when_it_is_used(written):
         needs_tokenizer = task_dir.name.endswith("prompt_writing")
         assert ("from_pretrained" in dockerfile) == needs_tokenizer
         assert ("ENV HF_HUB_OFFLINE=1" in dockerfile) == needs_tokenizer
+        assert (f"revision='{TOKENIZER_REVISION}'" in dockerfile) == needs_tokenizer
+        assert (f'echo "{TOKENIZER_SHA256}  ' in dockerfile) == needs_tokenizer
 
 
 def test_role_assignment_oracle_passes(scoring, written):
@@ -223,7 +227,7 @@ def test_prompt_writing_scorer_runs_on_the_pinned_library(
 
 
 def test_wrong_and_missing_answers_score_zero(scoring, written):
-    task_dir = sorted(written.glob("*role_assignment"))[0]
+    task_dir = min(written.glob("*role_assignment"))
     evaluation = json.loads((task_dir / "tests/evaluation.json").read_text())
     swapped = {
         role: sorted({f["id"] for f in evaluation["fragments"]})
@@ -235,7 +239,7 @@ def test_wrong_and_missing_answers_score_zero(scoring, written):
 
 
 def test_grade_writes_the_reward(written, tmp_path, monkeypatch):
-    task_dir = sorted(written.glob("*role_assignment"))[0]
+    task_dir = min(written.glob("*role_assignment"))
     monkeypatch.syspath_prepend(str(task_dir / "tests"))
     spec = importlib.util.spec_from_file_location(
         "pg_grade_under_test", task_dir / "tests/grade.py"

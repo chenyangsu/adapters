@@ -41,17 +41,32 @@ TASK_LABELS = {
 # scoring.py imports tokenizers at module level, so both graders install it; only
 # the prompt-writing scorer tokenizes text and needs the tokenizer itself.
 TOKENIZER_NAME = "Qwen/Qwen3.5-0.8B"
+TOKENIZER_REVISION = "2fc06364715b967f1860aea9cf38778875588b17"
+TOKENIZER_SHA256 = "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42"
 TOKENIZER_SETUP = {
     "role_assignment": (
         "# The role-assignment scorer compares sets of fragment IDs and never\n"
         "# tokenizes text, so no tokenizer is downloaded.\n"
     ),
+    # scoring.py names no revision, so it asks for "main". The cache is filled from
+    # one revision, checked, and recorded as "main"; offline, that is what it reads.
     "prompt_writing": (
-        "# scoring.py calls Tokenizer.from_pretrained; cache it while the image is\n"
-        "# built, then read only the cache, because grading has no network.\n"
+        "# scoring.py loads the tokenizer by name. Cache one revision of it, check\n"
+        "# the file, and make the cache answer for main, because grading is offline.\n"
+        "ENV TOKENIZER_CACHE=/root/.cache/huggingface/hub/models--"
+        f"{TOKENIZER_NAME.replace('/', '--')}\n"
+        'RUN python -c "from tokenizers import Tokenizer; '
+        f"Tokenizer.from_pretrained('{TOKENIZER_NAME}', "
+        f"revision='{TOKENIZER_REVISION}')\" \\\n"
+        f'    && echo "{TOKENIZER_SHA256}  '
+        f'$TOKENIZER_CACHE/snapshots/{TOKENIZER_REVISION}/tokenizer.json" \\\n'
+        "        | sha256sum --check --strict \\\n"
+        '    && mkdir -p "$TOKENIZER_CACHE/refs" \\\n'
+        f'    && printf %s {TOKENIZER_REVISION} > "$TOKENIZER_CACHE/refs/main"\n'
+        "ENV HF_HUB_OFFLINE=1\n"
+        "# Fails the build if the scorer could not load it offline.\n"
         'RUN python -c "from tokenizers import Tokenizer; '
         f"Tokenizer.from_pretrained('{TOKENIZER_NAME}')\"\n"
-        "ENV HF_HUB_OFFLINE=1\n"
     ),
 }
 

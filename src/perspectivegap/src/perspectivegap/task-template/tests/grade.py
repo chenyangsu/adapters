@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Score one answer with the upstream PerspectiveGap scorer.
 
 tests/scoring.py is the scorer of the pinned upstream commit, copied byte for
@@ -14,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, "/tests")
 
-from scoring import score_prediction  # noqa: E402  (after sys.path)
+from scoring import score_prediction
 
 ANSWER_PATH = Path("/app/answer.txt")
 EVALUATION_PATH = Path("/tests/evaluation.json")
