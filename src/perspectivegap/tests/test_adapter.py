@@ -5,6 +5,7 @@ The prompt-writing scorer needs the Qwen tokenizer from Hugging Face. The test t
 uses it is skipped when it cannot be loaded; another one runs with a stand-in.
 """
 
+import csv
 import hashlib
 import importlib.util
 import json
@@ -179,6 +180,20 @@ def test_the_original_side_runs_the_parity_scenarios(all_tasks):
     expected = {task.scenario_id for task in parity_subset(all_tasks)}
     assert sorted(expected) == listed[1].split(",")
     assert f"commit={UPSTREAM_COMMIT}" in script.read_text()
+
+
+def test_the_parity_list_names_the_tasks_on_both_sides(all_tasks):
+    path = Path(__file__).parents[1] / "parity/tasks.csv"
+    with path.open(newline="") as file:
+        rows = list(csv.DictReader(file))
+    assert rows == [
+        {
+            "harbor_task": task.task_name,
+            "upstream_evaluation_id": task.evaluation_id,
+            "prompt_sha256": hashlib.sha256(task.prompt.encode()).hexdigest(),
+        }
+        for task in parity_subset(all_tasks)
+    ]
 
 
 def test_the_upstream_prompt_can_be_read_back_from_the_instruction(all_tasks, written):
