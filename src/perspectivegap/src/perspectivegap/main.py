@@ -29,7 +29,7 @@ def main() -> None:
         "--split",
         choices=["full", "parity", *TASKS],
         default="full",
-        help="full (440 tasks), parity (44), role_assignment (220), prompt_writing (220)",
+        help="full (440 tasks), parity (40), role_assignment (220), prompt_writing (220)",
     )
     parser.add_argument(
         "--source-archive",

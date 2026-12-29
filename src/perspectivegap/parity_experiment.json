@@ -5,7 +5,7 @@
     "model": "not run",
     "date": "not run",
     "adapted_benchmark_size": 440,
-    "parity_benchmark_size": 44,
+    "parity_benchmark_size": 40,
     "number_of_runs": 0,
     "notes": "Parity has not been run. Agent, model and number of runs are to be agreed with the maintainers. The original side is the upstream model runner (scripts/run_model_predictions.py) scored with scripts/score_predictions.py.",
     "original_parity_repo": null,

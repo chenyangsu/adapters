@@ -3,7 +3,7 @@
 python parity/summarize.py --original out/original/run* --harbor jobs/parity-run*
 
 Each --original directory holds the scores.jsonl of parity/run_original.sh, and each
---harbor directory is one Harbor job. A run counts only when all 44 questions were
+--harbor directory is one Harbor job. A run counts only when all 40 questions were
 answered and scored: a failed request stops the comparison, because upstream would
 count it as a wrong answer and Harbor would leave it out.
 """
@@ -13,7 +13,7 @@ import json
 import statistics
 from pathlib import Path
 
-QUESTIONS = 44
+QUESTIONS = 40
 
 
 def original_run(directory: Path) -> dict[str, bool]:

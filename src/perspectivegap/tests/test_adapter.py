@@ -28,6 +28,7 @@ from perspectivegap.adapter import (
     build_tasks,
     download_upstream,
     parity_subset,
+    topology,
     upstream_prompt,
 )
 from perspectivegap.main import main
@@ -120,17 +121,36 @@ def test_names_are_stable_and_registry_safe(all_tasks):
 
 def test_splits(all_tasks):
     adapter = PerspectivegapAdapter(Path("unused"))
-    for split, size in [("full", 440), ("parity", 44), *((t, 220) for t in TASKS)]:
+    for split, size in [("full", 440), ("parity", 40), *((t, 220) for t in TASKS)]:
         adapter.split = split
         assert len(adapter.select(all_tasks)) == size
     parity = parity_subset(all_tasks)
-    assert len({task.scenario_id for task in parity}) == 11
+    scenario_ids = {task.scenario_id for task in parity}
+    assert len(scenario_ids) == 10
+    assert {topology(scenario_id) for scenario_id in scenario_ids} == {
+        f"pg_{n:03}" for n in range(10)
+    }
     assert parity_subset(all_tasks) == parity  # stable across calls
-    for scenario_id in {task.scenario_id for task in parity}:
+    for scenario_id in scenario_ids:
         chosen = [task for task in parity if task.scenario_id == scenario_id]
         assert {(task.seed, task.task) for task in chosen} == {
             (seed, name) for seed in SHUFFLE_SEEDS for name in TASKS
         }
+
+
+def test_scenarios_of_one_topology_share_their_reference_sets(all_tasks):
+    groups: dict[str, list[list[list[str]]]] = {}
+    for scenario_id, reference in {
+        task.scenario_id: task.evaluation["reference_need_sets"]
+        for task in all_tasks
+        if task.seed == SHUFFLE_SEEDS[0]
+    }.items():
+        sets = [sorted(fragments) for fragments in reference.values()]
+        groups.setdefault(topology(scenario_id), []).append(sets)
+    assert len(groups) == 10
+    for members in groups.values():
+        assert len(members) == 11
+        assert all(sets == members[0] for sets in members)
 
 
 def test_task_ids_select_by_every_name(all_tasks):

@@ -31,7 +31,6 @@ TEMPLATE_DIR = Path(__file__).parent / "task-template"
 # The seeds of the upstream protocol (scripts/build_hf_evaluations.py: "1,42").
 SHUFFLE_SEEDS = (1, 42)
 TASKS = ("role_assignment", "prompt_writing")
-PARITY_SCENARIOS = 11  # 11 scenarios x 2 seeds x 2 tasks = 44 tasks = 10%
 ORACLE_HEREDOC = "HARBOR_PERSPECTIVEGAP_ANSWER"
 
 TASK_LABELS = {
@@ -190,14 +189,29 @@ def upstream_prompt(instruction: str) -> str:
     return body.removesuffix(ending)
 
 
+def topology(scenario_id: str) -> str:
+    """The base scenario whose roles and reference sets this scenario reuses.
+
+    pg_000 to pg_009 are the ten base scenarios, and pg_010 to pg_109 are ten
+    variants of each, in the same order. The upstream files do not name the
+    topology; tests/test_adapter.py checks this rule against their reference sets.
+    """
+    number = int(scenario_id.removeprefix("pg_"))
+    return f"pg_{number if number < 10 else number // 10 - 1:03}"
+
+
 def parity_subset(tasks: list[Task]) -> list[Task]:
-    """Both questions and both seeds for the scenarios with the lowest ID hash."""
-    scenario_ids = sorted(
+    """Both questions and both seeds for one scenario per topology.
+
+    Within a topology, the scenario whose ID has the lowest SHA-256 is taken.
+    """
+    chosen: dict[str, str] = {}
+    for scenario_id in sorted(
         {task.scenario_id for task in tasks},
         key=lambda scenario_id: hashlib.sha256(scenario_id.encode()).hexdigest(),
-    )
-    chosen = set(scenario_ids[:PARITY_SCENARIOS])
-    return [task for task in tasks if task.scenario_id in chosen]
+    ):
+        chosen.setdefault(topology(scenario_id), scenario_id)
+    return [task for task in tasks if task.scenario_id in chosen.values()]
 
 
 class PerspectivegapAdapter:

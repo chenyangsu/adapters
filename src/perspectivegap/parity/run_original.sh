@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# One run of the original side: upstream's own runner and scorer on the 11 parity
-# scenarios, both seeds and both questions (44 requests).
+# One run of the original side: upstream's own runner and scorer on the 10 parity
+# scenarios, both seeds and both questions (40 requests).
 #
 #   parity/run_original.sh <upstream checkout> <provider> <model> <output directory> [runner options]
 #
@@ -21,7 +21,7 @@ if [[ -e "$out/predictions.jsonl" ]]; then
 fi
 
 # The scenarios of --split parity; tests/test_adapter.py checks this list.
-scenarios=pg_003,pg_014,pg_031,pg_035,pg_079,pg_084,pg_085,pg_087,pg_097,pg_105,pg_109
+scenarios=pg_003,pg_014,pg_027,pg_031,pg_051,pg_060,pg_079,pg_087,pg_097,pg_109
 mkdir -p "$out"
 python "$upstream/scripts/run_model_predictions.py" \
     --provider "$provider" --model "$model" --out "$out/predictions.jsonl" \
