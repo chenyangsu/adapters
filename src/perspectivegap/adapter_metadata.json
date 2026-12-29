@@ -16,14 +16,14 @@
       {
         "split": "full",
         "adapted_benchmark_size": 440,
-        "parity_benchmark_size": 44,
-        "parity_sampling_rate": 0.1,
+        "parity_benchmark_size": 40,
+        "parity_sampling_rate": 0.0909,
         "registry_benchmark_size": 0,
         "added_agents": ["None"],
         "parity_matching_agents": ["None"],
         "parity_unmatching_agents": ["None"],
         "parity_costs": null,
-        "notes": "Parity has not been run. The proposed subset is 11 scenarios, both seeds and both tasks (--split parity). Nothing is in the registry yet; all 440 tasks are planned."
+        "notes": "Parity has not been run. The proposed subset is one scenario for each of the 10 topologies, both seeds and both tasks (--split parity). Nothing is in the registry yet; all 440 tasks are planned."
       }
     ]
   }
