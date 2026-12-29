@@ -38,15 +38,15 @@ harbor run -c src/perspectivegap/perspectivegap.yaml
 
 ## Usage: Create Task Directories
 
-To generate a smaller set, add `--split role_assignment` or `--split prompt_writing` (220 tasks each), or `--split parity` (44 tasks). Use `--task-ids pg_000` for all four tasks in one scenario.
+To generate a smaller set, add `--split role_assignment` or `--split prompt_writing` (220 tasks each), or `--split parity` (40 tasks). Use `--task-ids pg_000` for all four tasks in one scenario.
 
 ## Comparison with Original Benchmark (Parity)
 
-The comparison is pending. The plan is to run the same 44 tasks three times in each setup, keeping the model and reasoning effort fixed.
+The comparison is pending. The plan is to run the same 40 tasks three times in each setup, keeping the model and reasoning effort fixed.
 
 | Agent | Model | Metric | Number of Runs | Dataset Size | Original Performance | Harbor Performance |
 | --- | --- | --- | --- | --- | --- | --- |
-| TBD | TBD | Strict pass rate | 3 planned per setup | 44 | Pending | Pending |
+| TBD | TBD | Strict pass rate | 3 planned per setup | 40 | Pending | Pending |
 
 ## Notes & Caveats
 
