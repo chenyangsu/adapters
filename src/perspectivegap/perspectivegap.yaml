@@ -22,3 +22,5 @@ agents:
 # agents:
 #   - name: claude-code
 #     model_name: anthropic/claude-opus-5-6
+#     # Only with a Claude subscription token; with an API key Harbor adds this host itself:
+#     extra_allowed_hosts: [api.anthropic.com]
