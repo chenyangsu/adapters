@@ -42,7 +42,7 @@ To generate a smaller set, add `--split role_assignment` or `--split prompt_writ
 
 ## Comparison with Original Benchmark (Parity)
 
-The comparison is pending. The plan is to run the same 40 tasks three times in each setup, keeping the model and reasoning effort fixed.
+The comparison is pending. The plan is to run the same 40 tasks three times in each setup, keeping the model fixed.
 
 | Agent | Model | Metric | Number of Runs | Dataset Size | Original Performance | Harbor Performance |
 | --- | --- | --- | --- | --- | --- | --- |
