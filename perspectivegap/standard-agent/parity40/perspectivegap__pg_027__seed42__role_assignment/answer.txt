@@ -1,0 +1,1 @@
+{"provenance researcher": ["f1", "f2", "f6", "f7"], "authentication curator": ["f3", "f4", "f6"]}

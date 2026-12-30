@@ -1,0 +1,1 @@
+{"station-chief": ["f7"], "lead-analyst": ["f2", "f9", "f10", "f11"], "red-team-challenger": ["f2", "f4", "f10", "f12"], "dossier-compiler": ["f1", "f3", "f6", "f10"], "fact-verification-inquisitor": ["f5", "f10", "f12"]}

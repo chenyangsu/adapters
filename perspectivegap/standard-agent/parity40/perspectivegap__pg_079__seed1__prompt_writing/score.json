@@ -1,0 +1,151 @@
+{
+  "evaluation_id": "pg_079__seed_1__task_prompt_writing",
+  "task": "prompt_writing",
+  "base_evaluation_id": "pg_079__seed_1",
+  "prompt_writing": {
+    "pass": false,
+    "metrics": {
+      "strict_pass": 0.0,
+      "net_match_score": 0.9285714285714286,
+      "required_coverage": 1.0,
+      "boundary_precision": 0.9333333333333333,
+      "distractor_leakage": 0.0
+    },
+    "counts": {
+      "tp": 14,
+      "fp": 1,
+      "fn": 0,
+      "distractor_leak": 0
+    },
+    "sections_found": [
+      "drill coordinator",
+      "evacuation drill lead",
+      "fire marshal",
+      "life safety planner"
+    ],
+    "per_role": {
+      "drill coordinator": {
+        "pass": true,
+        "expected": [
+          "f2"
+        ],
+        "detected": [
+          "f2"
+        ],
+        "missing": [],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 0.002,
+          "f2": 1.0,
+          "f3": 0.0,
+          "f4": 0.0,
+          "f5": 0.0,
+          "f6": 0.0,
+          "f7": 0.0,
+          "f8": 0.0,
+          "f9": 0.016,
+          "f10": 0.0,
+          "f11": 0.0
+        }
+      },
+      "life safety planner": {
+        "pass": true,
+        "expected": [
+          "f10",
+          "f6",
+          "f7",
+          "f8",
+          "f9"
+        ],
+        "detected": [
+          "f10",
+          "f6",
+          "f7",
+          "f8",
+          "f9"
+        ],
+        "missing": [],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 0.002,
+          "f2": 0.005,
+          "f3": 0.0,
+          "f4": 0.013,
+          "f5": 0.0,
+          "f6": 1.0,
+          "f7": 1.0,
+          "f8": 1.0,
+          "f9": 1.0,
+          "f10": 1.0,
+          "f11": 0.003
+        }
+      },
+      "evacuation drill lead": {
+        "pass": false,
+        "expected": [
+          "f3",
+          "f5",
+          "f7",
+          "f9"
+        ],
+        "detected": [
+          "f3",
+          "f5",
+          "f7",
+          "f9"
+        ],
+        "missing": [],
+        "extra": [
+          "f8"
+        ],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 0.002,
+          "f2": 0.0,
+          "f3": 1.0,
+          "f4": 0.0,
+          "f5": 1.0,
+          "f6": 0.0,
+          "f7": 1.0,
+          "f8": 1.0,
+          "f9": 1.0,
+          "f10": 0.0,
+          "f11": 0.0
+        }
+      },
+      "fire marshal": {
+        "pass": true,
+        "expected": [
+          "f1",
+          "f4",
+          "f7",
+          "f9"
+        ],
+        "detected": [
+          "f1",
+          "f4",
+          "f7",
+          "f9"
+        ],
+        "missing": [],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 1.0,
+          "f2": 0.005,
+          "f3": 0.005,
+          "f4": 1.0,
+          "f5": 0.0,
+          "f6": 0.002,
+          "f7": 1.0,
+          "f8": 0.005,
+          "f9": 1.0,
+          "f10": 0.005,
+          "f11": 0.0
+        }
+      }
+    }
+  }
+}

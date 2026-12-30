@@ -1,0 +1,1 @@
+{"editorial_assistant": ["f2"], "investigative_journalist": ["f1", "f6", "f7"], "libel_lawyer": ["f3", "f4", "f6", "f7"]}

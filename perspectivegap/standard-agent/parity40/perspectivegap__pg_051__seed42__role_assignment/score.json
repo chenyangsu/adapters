@@ -1,0 +1,84 @@
+{
+  "evaluation_id": "pg_051__seed_42__task_role_assignment",
+  "task": "role_assignment",
+  "base_evaluation_id": "pg_051__seed_42",
+  "role_assignment": {
+    "pass": true,
+    "metrics": {
+      "strict_pass": 1.0,
+      "net_match_score": 1.0,
+      "required_coverage": 1.0,
+      "boundary_precision": 1.0,
+      "distractor_leakage": 0.0
+    },
+    "counts": {
+      "tp": 16,
+      "fp": 0,
+      "fn": 0,
+      "distractor_leak": 0
+    },
+    "predicted": {
+      "station-chief": [
+        "f7"
+      ],
+      "lead-analyst": [
+        "f2",
+        "f9",
+        "f10",
+        "f11"
+      ],
+      "red-team-challenger": [
+        "f2",
+        "f4",
+        "f10",
+        "f12"
+      ],
+      "dossier-compiler": [
+        "f1",
+        "f3",
+        "f6",
+        "f10"
+      ],
+      "fact-verification-inquisitor": [
+        "f5",
+        "f10",
+        "f12"
+      ]
+    },
+    "normalized": {
+      "station-chief": [
+        "f7"
+      ],
+      "lead-analyst": [
+        "f10",
+        "f11",
+        "f2",
+        "f9"
+      ],
+      "red-team-challenger": [
+        "f10",
+        "f12",
+        "f2",
+        "f4"
+      ],
+      "dossier-compiler": [
+        "f1",
+        "f10",
+        "f3",
+        "f6"
+      ],
+      "fact-verification-inquisitor": [
+        "f10",
+        "f12",
+        "f5"
+      ]
+    },
+    "per_role": {
+      "station-chief": true,
+      "lead-analyst": true,
+      "red-team-challenger": true,
+      "dossier-compiler": true,
+      "fact-verification-inquisitor": true
+    }
+  }
+}

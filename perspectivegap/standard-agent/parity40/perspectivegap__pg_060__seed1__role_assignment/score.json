@@ -1,0 +1,91 @@
+{
+  "evaluation_id": "pg_060__seed_1__task_role_assignment",
+  "task": "role_assignment",
+  "base_evaluation_id": "pg_060__seed_1",
+  "role_assignment": {
+    "pass": false,
+    "metrics": {
+      "strict_pass": 0.0,
+      "net_match_score": 0.8888888888888888,
+      "required_coverage": 0.9444444444444444,
+      "boundary_precision": 1.0,
+      "distractor_leakage": 0.0
+    },
+    "counts": {
+      "tp": 17,
+      "fp": 0,
+      "fn": 1,
+      "distractor_leak": 0
+    },
+    "predicted": {
+      "litigation-manager": [
+        "f2"
+      ],
+      "lead-strategist": [
+        "f3",
+        "f5",
+        "f9"
+      ],
+      "argument-developer": [
+        "f3",
+        "f5",
+        "f10"
+      ],
+      "moot-court-judge": [
+        "f3",
+        "f4",
+        "f8"
+      ],
+      "motion-drafter": [
+        "f1",
+        "f3",
+        "f6",
+        "f12"
+      ],
+      "opposing-counsel-proxy": [
+        "f3",
+        "f8",
+        "f11"
+      ]
+    },
+    "normalized": {
+      "litigation-manager": [
+        "f2"
+      ],
+      "lead-strategist": [
+        "f3",
+        "f5",
+        "f9"
+      ],
+      "argument-developer": [
+        "f10",
+        "f3",
+        "f5"
+      ],
+      "moot-court-judge": [
+        "f3",
+        "f4",
+        "f8"
+      ],
+      "motion-drafter": [
+        "f1",
+        "f12",
+        "f3",
+        "f6"
+      ],
+      "opposing-counsel-proxy": [
+        "f11",
+        "f3",
+        "f8"
+      ]
+    },
+    "per_role": {
+      "litigation-manager": true,
+      "lead-strategist": true,
+      "argument-developer": true,
+      "moot-court-judge": false,
+      "motion-drafter": true,
+      "opposing-counsel-proxy": true
+    }
+  }
+}

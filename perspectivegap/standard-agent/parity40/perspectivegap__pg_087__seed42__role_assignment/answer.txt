@@ -1,0 +1,1 @@
+{"authentication case manager": ["f5"], "provenance researcher": ["f2", "f6", "f9", "f11", "f12"], "provenance skeptic": ["f4", "f7", "f9", "f11"], "conservation science examiner": ["f1", "f3", "f8", "f9", "f11"], "forensic methods auditor": ["f7", "f9", "f11", "f13"]}

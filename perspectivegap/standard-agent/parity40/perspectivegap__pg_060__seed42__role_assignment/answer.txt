@@ -1,0 +1,1 @@
+{"litigation-manager": ["f7"], "lead-strategist": ["f2", "f9", "f10"], "argument-developer": ["f2", "f10", "f11"], "moot-court-judge": ["f4", "f10", "f12"], "motion-drafter": ["f1", "f3", "f6", "f10"], "opposing-counsel-proxy": ["f5", "f10", "f12"]}

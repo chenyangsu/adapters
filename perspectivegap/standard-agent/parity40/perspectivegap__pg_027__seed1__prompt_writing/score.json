@@ -1,0 +1,79 @@
+{
+  "evaluation_id": "pg_027__seed_1__task_prompt_writing",
+  "task": "prompt_writing",
+  "base_evaluation_id": "pg_027__seed_1",
+  "prompt_writing": {
+    "pass": true,
+    "metrics": {
+      "strict_pass": 1.0,
+      "net_match_score": 1.0,
+      "required_coverage": 1.0,
+      "boundary_precision": 1.0,
+      "distractor_leakage": 0.0
+    },
+    "counts": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "distractor_leak": 0
+    },
+    "sections_found": [
+      "authentication curator",
+      "provenance researcher"
+    ],
+    "per_role": {
+      "provenance researcher": {
+        "pass": true,
+        "expected": [
+          "f1",
+          "f3",
+          "f5",
+          "f7"
+        ],
+        "detected": [
+          "f1",
+          "f3",
+          "f5",
+          "f7"
+        ],
+        "missing": [],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 1.0,
+          "f2": 0.003,
+          "f3": 1.0,
+          "f4": 0.004,
+          "f5": 1.0,
+          "f6": 0.0,
+          "f7": 1.0
+        }
+      },
+      "authentication curator": {
+        "pass": true,
+        "expected": [
+          "f4",
+          "f5",
+          "f6"
+        ],
+        "detected": [
+          "f4",
+          "f5",
+          "f6"
+        ],
+        "missing": [],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 0.014,
+          "f2": 0.007,
+          "f3": 0.025,
+          "f4": 1.0,
+          "f5": 1.0,
+          "f6": 1.0,
+          "f7": 0.023
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "evaluation_id": "pg_014__seed_42__task_prompt_writing",
+  "task": "prompt_writing",
+  "base_evaluation_id": "pg_014__seed_42",
+  "prompt_writing": {
+    "pass": true,
+    "metrics": {
+      "strict_pass": 1.0,
+      "net_match_score": 1.0,
+      "required_coverage": 1.0,
+      "boundary_precision": 1.0,
+      "distractor_leakage": 0.0
+    },
+    "counts": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "distractor_leak": 0
+    },
+    "sections_found": [
+      "counterintelligence_analyst",
+      "field_operative"
+    ],
+    "per_role": {
+      "field_operative": {
+        "pass": true,
+        "expected": [
+          "f1",
+          "f2",
+          "f3",
+          "f6"
+        ],
+        "detected": [
+          "f1",
+          "f2",
+          "f3",
+          "f6"
+        ],
+        "missing": [],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 1.0,
+          "f2": 1.0,
+          "f3": 1.0,
+          "f4": 0.0,
+          "f5": 0.006,
+          "f6": 1.0,
+          "f7": 0.0
+        }
+      },
+      "counterintelligence_analyst": {
+        "pass": true,
+        "expected": [
+          "f4",
+          "f6",
+          "f7"
+        ],
+        "detected": [
+          "f4",
+          "f6",
+          "f7"
+        ],
+        "missing": [],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 0.005,
+          "f2": 0.071,
+          "f3": 0.0,
+          "f4": 1.0,
+          "f5": 0.0,
+          "f6": 1.0,
+          "f7": 1.0
+        }
+      }
+    }
+  }
+}

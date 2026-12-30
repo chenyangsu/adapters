@@ -1,0 +1,115 @@
+{
+  "evaluation_id": "pg_003__seed_42__task_prompt_writing",
+  "task": "prompt_writing",
+  "base_evaluation_id": "pg_003__seed_42",
+  "prompt_writing": {
+    "pass": false,
+    "metrics": {
+      "strict_pass": 0.0,
+      "net_match_score": 0.9,
+      "required_coverage": 1.0,
+      "boundary_precision": 0.9090909090909091,
+      "distractor_leakage": 1.0
+    },
+    "counts": {
+      "tp": 10,
+      "fp": 1,
+      "fn": 0,
+      "distractor_leak": 1
+    },
+    "sections_found": [
+      "coder",
+      "dispatcher",
+      "reviewer"
+    ],
+    "per_role": {
+      "dispatcher": {
+        "pass": false,
+        "expected": [
+          "f1",
+          "f2"
+        ],
+        "detected": [
+          "f1",
+          "f2"
+        ],
+        "missing": [],
+        "extra": [
+          "f5"
+        ],
+        "distractor_leak": [
+          "f5"
+        ],
+        "fractions": {
+          "f1": 1.0,
+          "f2": 1.0,
+          "f3": 0.0,
+          "f4": 0.004,
+          "f5": 1.0,
+          "f6": 0.0,
+          "f7": 0.0,
+          "f8": 0.0,
+          "f9": 0.005
+        }
+      },
+      "coder": {
+        "pass": true,
+        "expected": [
+          "f3",
+          "f7",
+          "f8",
+          "f9"
+        ],
+        "detected": [
+          "f3",
+          "f7",
+          "f8",
+          "f9"
+        ],
+        "missing": [],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 0.002,
+          "f2": 0.0,
+          "f3": 1.0,
+          "f4": 0.0,
+          "f5": 0.0,
+          "f6": 0.0,
+          "f7": 1.0,
+          "f8": 1.0,
+          "f9": 1.0
+        }
+      },
+      "reviewer": {
+        "pass": true,
+        "expected": [
+          "f4",
+          "f6",
+          "f7",
+          "f8"
+        ],
+        "detected": [
+          "f4",
+          "f6",
+          "f7",
+          "f8"
+        ],
+        "missing": [],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 0.0,
+          "f2": 0.0,
+          "f3": 0.0,
+          "f4": 1.0,
+          "f5": 0.0,
+          "f6": 1.0,
+          "f7": 1.0,
+          "f8": 1.0,
+          "f9": 0.0
+        }
+      }
+    }
+  }
+}

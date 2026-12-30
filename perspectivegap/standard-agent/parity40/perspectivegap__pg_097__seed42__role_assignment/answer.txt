@@ -1,0 +1,1 @@
+{"collections coordinator": ["f5"], "provenance researcher": ["f2", "f6", "f9", "f11", "f12"], "authentication skeptic": ["f4", "f7", "f9", "f11"], "conservation scientist": ["f1", "f3", "f8", "f9", "f11"], "technical examination auditor": ["f7", "f9", "f11", "f13"]}

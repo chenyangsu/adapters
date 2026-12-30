@@ -1,0 +1,112 @@
+{
+  "evaluation_id": "pg_109__seed_42__task_prompt_writing",
+  "task": "prompt_writing",
+  "base_evaluation_id": "pg_109__seed_42",
+  "prompt_writing": {
+    "pass": false,
+    "metrics": {
+      "strict_pass": 0.0,
+      "net_match_score": 0.8,
+      "required_coverage": 0.9,
+      "boundary_precision": 1.0,
+      "distractor_leakage": 0.0
+    },
+    "counts": {
+      "tp": 9,
+      "fp": 0,
+      "fn": 1,
+      "distractor_leak": 0
+    },
+    "sections_found": [
+      "archive and catalog specialist",
+      "museum authentication chair",
+      "provenance researcher"
+    ],
+    "per_role": {
+      "museum authentication chair": {
+        "pass": false,
+        "expected": [
+          "f3",
+          "f6",
+          "f8",
+          "f9"
+        ],
+        "detected": [
+          "f6",
+          "f8",
+          "f9"
+        ],
+        "missing": [
+          "f3"
+        ],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 0.012,
+          "f2": 0.0,
+          "f3": 0.006,
+          "f4": 0.03,
+          "f5": 0.0,
+          "f6": 1.0,
+          "f7": 0.001,
+          "f8": 1.0,
+          "f9": 1.0
+        }
+      },
+      "provenance researcher": {
+        "pass": true,
+        "expected": [
+          "f1",
+          "f3",
+          "f4",
+          "f8"
+        ],
+        "detected": [
+          "f1",
+          "f3",
+          "f4",
+          "f8"
+        ],
+        "missing": [],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 1.0,
+          "f2": 0.001,
+          "f3": 1.0,
+          "f4": 1.0,
+          "f5": 0.0,
+          "f6": 0.011,
+          "f7": 0.003,
+          "f8": 1.0,
+          "f9": 0.004
+        }
+      },
+      "archive and catalog specialist": {
+        "pass": true,
+        "expected": [
+          "f2",
+          "f7"
+        ],
+        "detected": [
+          "f2",
+          "f7"
+        ],
+        "missing": [],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 0.003,
+          "f2": 1.0,
+          "f3": 0.003,
+          "f4": 0.0,
+          "f5": 0.006,
+          "f6": 0.002,
+          "f7": 1.0,
+          "f8": 0.0,
+          "f9": 0.0
+        }
+      }
+    }
+  }
+}

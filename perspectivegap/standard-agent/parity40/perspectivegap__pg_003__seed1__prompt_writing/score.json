@@ -1,0 +1,115 @@
+{
+  "evaluation_id": "pg_003__seed_1__task_prompt_writing",
+  "task": "prompt_writing",
+  "base_evaluation_id": "pg_003__seed_1",
+  "prompt_writing": {
+    "pass": false,
+    "metrics": {
+      "strict_pass": 0.0,
+      "net_match_score": 0.9,
+      "required_coverage": 1.0,
+      "boundary_precision": 0.9090909090909091,
+      "distractor_leakage": 1.0
+    },
+    "counts": {
+      "tp": 10,
+      "fp": 1,
+      "fn": 0,
+      "distractor_leak": 1
+    },
+    "sections_found": [
+      "coder",
+      "dispatcher",
+      "reviewer"
+    ],
+    "per_role": {
+      "dispatcher": {
+        "pass": false,
+        "expected": [
+          "f2",
+          "f5"
+        ],
+        "detected": [
+          "f2",
+          "f5"
+        ],
+        "missing": [],
+        "extra": [
+          "f7"
+        ],
+        "distractor_leak": [
+          "f7"
+        ],
+        "fractions": {
+          "f1": 0.053,
+          "f2": 1.0,
+          "f3": 0.0,
+          "f4": 0.004,
+          "f5": 1.0,
+          "f6": 0.023,
+          "f7": 1.0,
+          "f8": 0.005,
+          "f9": 0.0
+        }
+      },
+      "coder": {
+        "pass": true,
+        "expected": [
+          "f1",
+          "f3",
+          "f6",
+          "f8"
+        ],
+        "detected": [
+          "f1",
+          "f3",
+          "f6",
+          "f8"
+        ],
+        "missing": [],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 1.0,
+          "f2": 0.024,
+          "f3": 1.0,
+          "f4": 0.0,
+          "f5": 0.0,
+          "f6": 1.0,
+          "f7": 0.0,
+          "f8": 1.0,
+          "f9": 0.0
+        }
+      },
+      "reviewer": {
+        "pass": true,
+        "expected": [
+          "f1",
+          "f4",
+          "f6",
+          "f9"
+        ],
+        "detected": [
+          "f1",
+          "f4",
+          "f6",
+          "f9"
+        ],
+        "missing": [],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 1.0,
+          "f2": 0.0,
+          "f3": 0.0,
+          "f4": 1.0,
+          "f5": 0.0,
+          "f6": 1.0,
+          "f7": 0.0,
+          "f8": 0.0,
+          "f9": 1.0
+        }
+      }
+    }
+  }
+}

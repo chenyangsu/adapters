@@ -1,0 +1,90 @@
+{
+  "evaluation_id": "pg_097__seed_42__task_role_assignment",
+  "task": "role_assignment",
+  "base_evaluation_id": "pg_097__seed_42",
+  "role_assignment": {
+    "pass": false,
+    "metrics": {
+      "strict_pass": 0.0,
+      "net_match_score": 0.9,
+      "required_coverage": 0.95,
+      "boundary_precision": 1.0,
+      "distractor_leakage": 0.0
+    },
+    "counts": {
+      "tp": 19,
+      "fp": 0,
+      "fn": 1,
+      "distractor_leak": 0
+    },
+    "predicted": {
+      "collections coordinator": [
+        "f5"
+      ],
+      "provenance researcher": [
+        "f2",
+        "f6",
+        "f9",
+        "f11",
+        "f12"
+      ],
+      "authentication skeptic": [
+        "f4",
+        "f7",
+        "f9",
+        "f11"
+      ],
+      "conservation scientist": [
+        "f1",
+        "f3",
+        "f8",
+        "f9",
+        "f11"
+      ],
+      "technical examination auditor": [
+        "f7",
+        "f9",
+        "f11",
+        "f13"
+      ]
+    },
+    "normalized": {
+      "collections coordinator": [
+        "f5"
+      ],
+      "provenance researcher": [
+        "f11",
+        "f12",
+        "f2",
+        "f6",
+        "f9"
+      ],
+      "authentication skeptic": [
+        "f11",
+        "f4",
+        "f7",
+        "f9"
+      ],
+      "conservation scientist": [
+        "f1",
+        "f11",
+        "f3",
+        "f8",
+        "f9"
+      ],
+      "technical examination auditor": [
+        "f11",
+        "f13",
+        "f7",
+        "f9"
+      ]
+    },
+    "per_role": {
+      "collections coordinator": true,
+      "provenance researcher": true,
+      "authentication skeptic": false,
+      "conservation scientist": true,
+      "technical examination auditor": true
+    }
+  }
+}

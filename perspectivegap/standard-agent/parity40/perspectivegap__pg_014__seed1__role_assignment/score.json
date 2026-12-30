@@ -1,0 +1,51 @@
+{
+  "evaluation_id": "pg_014__seed_1__task_role_assignment",
+  "task": "role_assignment",
+  "base_evaluation_id": "pg_014__seed_1",
+  "role_assignment": {
+    "pass": true,
+    "metrics": {
+      "strict_pass": 1.0,
+      "net_match_score": 1.0,
+      "required_coverage": 1.0,
+      "boundary_precision": 1.0,
+      "distractor_leakage": 0.0
+    },
+    "counts": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "distractor_leak": 0
+    },
+    "predicted": {
+      "field_operative": [
+        "f1",
+        "f5",
+        "f6",
+        "f7"
+      ],
+      "counterintelligence_analyst": [
+        "f3",
+        "f4",
+        "f5"
+      ]
+    },
+    "normalized": {
+      "field_operative": [
+        "f1",
+        "f5",
+        "f6",
+        "f7"
+      ],
+      "counterintelligence_analyst": [
+        "f3",
+        "f4",
+        "f5"
+      ]
+    },
+    "per_role": {
+      "field_operative": true,
+      "counterintelligence_analyst": true
+    }
+  }
+}

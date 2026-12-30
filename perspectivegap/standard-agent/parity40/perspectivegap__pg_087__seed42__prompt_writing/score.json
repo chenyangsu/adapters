@@ -1,0 +1,196 @@
+{
+  "evaluation_id": "pg_087__seed_42__task_prompt_writing",
+  "task": "prompt_writing",
+  "base_evaluation_id": "pg_087__seed_42",
+  "prompt_writing": {
+    "pass": false,
+    "metrics": {
+      "strict_pass": 0.0,
+      "net_match_score": 0.9,
+      "required_coverage": 0.95,
+      "boundary_precision": 1.0,
+      "distractor_leakage": 0.0
+    },
+    "counts": {
+      "tp": 19,
+      "fp": 0,
+      "fn": 1,
+      "distractor_leak": 0
+    },
+    "sections_found": [
+      "authentication case manager",
+      "conservation science examiner",
+      "forensic methods auditor",
+      "provenance researcher",
+      "provenance skeptic"
+    ],
+    "per_role": {
+      "authentication case manager": {
+        "pass": true,
+        "expected": [
+          "f5"
+        ],
+        "detected": [
+          "f5"
+        ],
+        "missing": [],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 0.0,
+          "f2": 0.0,
+          "f3": 0.0,
+          "f4": 0.0,
+          "f5": 1.0,
+          "f6": 0.0,
+          "f7": 0.0,
+          "f8": 0.007,
+          "f9": 0.04,
+          "f10": 0.0,
+          "f11": 0.011,
+          "f12": 0.017,
+          "f13": 0.0
+        }
+      },
+      "provenance researcher": {
+        "pass": true,
+        "expected": [
+          "f11",
+          "f12",
+          "f2",
+          "f6",
+          "f9"
+        ],
+        "detected": [
+          "f11",
+          "f12",
+          "f2",
+          "f6",
+          "f9"
+        ],
+        "missing": [],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 0.0,
+          "f2": 1.0,
+          "f3": 0.0,
+          "f4": 0.0,
+          "f5": 0.003,
+          "f6": 1.0,
+          "f7": 0.0,
+          "f8": 0.021,
+          "f9": 1.0,
+          "f10": 0.0,
+          "f11": 1.0,
+          "f12": 1.0,
+          "f13": 0.0
+        }
+      },
+      "provenance skeptic": {
+        "pass": false,
+        "expected": [
+          "f11",
+          "f2",
+          "f4",
+          "f7",
+          "f9"
+        ],
+        "detected": [
+          "f11",
+          "f4",
+          "f7",
+          "f9"
+        ],
+        "missing": [
+          "f2"
+        ],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 0.0,
+          "f2": 0.002,
+          "f3": 0.0,
+          "f4": 1.0,
+          "f5": 0.005,
+          "f6": 0.0,
+          "f7": 1.0,
+          "f8": 0.029,
+          "f9": 1.0,
+          "f10": 0.006,
+          "f11": 1.0,
+          "f12": 0.0,
+          "f13": 0.0
+        }
+      },
+      "conservation science examiner": {
+        "pass": true,
+        "expected": [
+          "f1",
+          "f11",
+          "f3",
+          "f8",
+          "f9"
+        ],
+        "detected": [
+          "f1",
+          "f11",
+          "f3",
+          "f8",
+          "f9"
+        ],
+        "missing": [],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 1.0,
+          "f2": 0.002,
+          "f3": 1.0,
+          "f4": 0.0,
+          "f5": 0.008,
+          "f6": 0.002,
+          "f7": 0.0,
+          "f8": 1.0,
+          "f9": 1.0,
+          "f10": 0.0,
+          "f11": 1.0,
+          "f12": 0.0,
+          "f13": 0.005
+        }
+      },
+      "forensic methods auditor": {
+        "pass": true,
+        "expected": [
+          "f11",
+          "f13",
+          "f7",
+          "f9"
+        ],
+        "detected": [
+          "f11",
+          "f13",
+          "f7",
+          "f9"
+        ],
+        "missing": [],
+        "extra": [],
+        "distractor_leak": [],
+        "fractions": {
+          "f1": 0.0,
+          "f2": 0.002,
+          "f3": 0.008,
+          "f4": 0.003,
+          "f5": 0.01,
+          "f6": 0.002,
+          "f7": 1.0,
+          "f8": 0.029,
+          "f9": 1.0,
+          "f10": 0.006,
+          "f11": 1.0,
+          "f12": 0.0,
+          "f13": 1.0
+        }
+      }
+    }
+  }
+}

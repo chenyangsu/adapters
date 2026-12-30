@@ -1,0 +1,34 @@
+{
+  "harbor_version": "0.31.0",
+  "claude_code_version": [
+    "2.1.358"
+  ],
+  "model_requested": "claude-opus-5-6",
+  "trials_by_answering_model": {
+    "pilot10": {
+      "claude-opus-5-6": 10
+    },
+    "parity40": {
+      "claude-opus-4-8": 3,
+      "claude-opus-5-6": 37
+    }
+  },
+  "model_note": "In 3 parity40 trials Claude Code reported that claude-opus-5-6 safeguards (category: cyber) stopped the response, and it continued with claude-opus-4-8. See answered_by_model in results.csv.",
+  "effort": "Claude Code default (not set)",
+  "adapter_commit": "d2789449c4c47aa4184370a9bcc91a26e189bd54",
+  "environment": "CLAUDE_FORCE_OAUTH=1 and CLAUDE_CODE_OAUTH_TOKEN set (value withheld); no ANTHROPIC_API_KEY",
+  "runs": {
+    "pilot10": {
+      "command": "harbor run -p <one task folder> -a claude-code -m anthropic/claude-opus-5-6 -n 1 -o jobs --job-name cc-pilot10-<nn> --allow-agent-host api.anthropic.com -y",
+      "note": "ten separate one-task jobs, run one at a time",
+      "started_utc": "2026-12-30T09:23:33.140823Z",
+      "finished_utc": "2026-12-30T15:37:02.392337Z"
+    },
+    "parity40": {
+      "command": "harbor run -p tasks40 -a claude-code --ak version=2.1.358 -m anthropic/claude-opus-5-6 -n 2 -o jobs --job-name cc-parity40 --allow-agent-host api.anthropic.com -y",
+      "note": "one job, two trials at a time",
+      "started_utc": "2026-12-30T20:45:50.037009Z",
+      "finished_utc": "2026-12-30T21:23:56.155292Z"
+    }
+  }
+}

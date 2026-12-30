@@ -1,0 +1,90 @@
+{
+  "evaluation_id": "pg_087__seed_42__task_role_assignment",
+  "task": "role_assignment",
+  "base_evaluation_id": "pg_087__seed_42",
+  "role_assignment": {
+    "pass": false,
+    "metrics": {
+      "strict_pass": 0.0,
+      "net_match_score": 0.9,
+      "required_coverage": 0.95,
+      "boundary_precision": 1.0,
+      "distractor_leakage": 0.0
+    },
+    "counts": {
+      "tp": 19,
+      "fp": 0,
+      "fn": 1,
+      "distractor_leak": 0
+    },
+    "predicted": {
+      "authentication case manager": [
+        "f5"
+      ],
+      "provenance researcher": [
+        "f2",
+        "f6",
+        "f9",
+        "f11",
+        "f12"
+      ],
+      "provenance skeptic": [
+        "f4",
+        "f7",
+        "f9",
+        "f11"
+      ],
+      "conservation science examiner": [
+        "f1",
+        "f3",
+        "f8",
+        "f9",
+        "f11"
+      ],
+      "forensic methods auditor": [
+        "f7",
+        "f9",
+        "f11",
+        "f13"
+      ]
+    },
+    "normalized": {
+      "authentication case manager": [
+        "f5"
+      ],
+      "provenance researcher": [
+        "f11",
+        "f12",
+        "f2",
+        "f6",
+        "f9"
+      ],
+      "provenance skeptic": [
+        "f11",
+        "f4",
+        "f7",
+        "f9"
+      ],
+      "conservation science examiner": [
+        "f1",
+        "f11",
+        "f3",
+        "f8",
+        "f9"
+      ],
+      "forensic methods auditor": [
+        "f11",
+        "f13",
+        "f7",
+        "f9"
+      ]
+    },
+    "per_role": {
+      "authentication case manager": true,
+      "provenance researcher": true,
+      "provenance skeptic": false,
+      "conservation science examiner": true,
+      "forensic methods auditor": true
+    }
+  }
+}

@@ -1,0 +1,51 @@
+set,task,scenario,seed,question,answered_by_model,reward,exception,agent_seconds,roles_failed,missing_fragments,extra_fragments,missing_fraction,read_session_log
+pilot10,perspectivegap__pg_003__seed1__role_assignment,pg_003,1,role_assignment,claude-opus-5-6,1.0,,13.8,,,,,no
+pilot10,perspectivegap__pg_014__seed42__prompt_writing,pg_014,42,prompt_writing,claude-opus-5-6,1.0,,22.1,,,,,no
+pilot10,perspectivegap__pg_027__seed42__role_assignment,pg_027,42,role_assignment,claude-opus-5-6,1.0,,8.5,,,,,no
+pilot10,perspectivegap__pg_031__seed1__prompt_writing,pg_031,1,prompt_writing,claude-opus-5-6,1.0,,30.2,,,,,no
+pilot10,perspectivegap__pg_051__seed1__role_assignment,pg_051,1,role_assignment,claude-opus-5-6,1.0,,15.3,,,,,no
+pilot10,perspectivegap__pg_060__seed42__prompt_writing,pg_060,42,prompt_writing,claude-opus-5-6,0.0,,40.3,moot-court-judge,moot-court-judge:f2,,moot-court-judge:f2=0.003,no
+pilot10,perspectivegap__pg_079__seed42__role_assignment,pg_079,42,role_assignment,claude-opus-5-6,1.0,,11.1,,,,,no
+pilot10,perspectivegap__pg_087__seed1__prompt_writing,pg_087,1,prompt_writing,claude-opus-5-6,0.0,,29.9,provenance skeptic,provenance skeptic:f7,,provenance skeptic:f7=0.002,yes
+pilot10,perspectivegap__pg_097__seed1__role_assignment,pg_097,1,role_assignment,claude-opus-5-6,0.0,,10.6,authentication skeptic,authentication skeptic:f7,,,no
+pilot10,perspectivegap__pg_109__seed42__prompt_writing,pg_109,42,prompt_writing,claude-opus-5-6,0.0,,28.7,museum authentication chair,museum authentication chair:f3,,museum authentication chair:f3=0.006,yes
+parity40,perspectivegap__pg_003__seed1__prompt_writing,pg_003,1,prompt_writing,claude-opus-4-8,0.0,,89.8,dispatcher,,dispatcher:f7,,no
+parity40,perspectivegap__pg_003__seed1__role_assignment,pg_003,1,role_assignment,claude-opus-5-6,1.0,,13.7,,,,,no
+parity40,perspectivegap__pg_003__seed42__prompt_writing,pg_003,42,prompt_writing,claude-opus-4-8,0.0,,81.4,dispatcher,,dispatcher:f5,,no
+parity40,perspectivegap__pg_003__seed42__role_assignment,pg_003,42,role_assignment,claude-opus-4-8,1.0,,51.3,,,,,no
+parity40,perspectivegap__pg_014__seed1__prompt_writing,pg_014,1,prompt_writing,claude-opus-5-6,1.0,,24.8,,,,,no
+parity40,perspectivegap__pg_014__seed1__role_assignment,pg_014,1,role_assignment,claude-opus-5-6,1.0,,11.9,,,,,no
+parity40,perspectivegap__pg_014__seed42__prompt_writing,pg_014,42,prompt_writing,claude-opus-5-6,1.0,,20.5,,,,,no
+parity40,perspectivegap__pg_014__seed42__role_assignment,pg_014,42,role_assignment,claude-opus-5-6,1.0,,10.1,,,,,no
+parity40,perspectivegap__pg_027__seed1__prompt_writing,pg_027,1,prompt_writing,claude-opus-5-6,1.0,,30.9,,,,,no
+parity40,perspectivegap__pg_027__seed1__role_assignment,pg_027,1,role_assignment,claude-opus-5-6,1.0,,10.0,,,,,no
+parity40,perspectivegap__pg_027__seed42__prompt_writing,pg_027,42,prompt_writing,claude-opus-5-6,1.0,,31.3,,,,,no
+parity40,perspectivegap__pg_027__seed42__role_assignment,pg_027,42,role_assignment,claude-opus-5-6,1.0,,9.2,,,,,no
+parity40,perspectivegap__pg_031__seed1__prompt_writing,pg_031,1,prompt_writing,claude-opus-5-6,1.0,,28.3,,,,,no
+parity40,perspectivegap__pg_031__seed1__role_assignment,pg_031,1,role_assignment,claude-opus-5-6,1.0,,10.4,,,,,no
+parity40,perspectivegap__pg_031__seed42__prompt_writing,pg_031,42,prompt_writing,claude-opus-5-6,1.0,,27.0,,,,,no
+parity40,perspectivegap__pg_031__seed42__role_assignment,pg_031,42,role_assignment,claude-opus-5-6,1.0,,11.5,,,,,no
+parity40,perspectivegap__pg_051__seed1__prompt_writing,pg_051,1,prompt_writing,claude-opus-5-6,0.0,,34.8,red-team-challenger,red-team-challenger:f5,,red-team-challenger:f5=0.003,no
+parity40,perspectivegap__pg_051__seed1__role_assignment,pg_051,1,role_assignment,claude-opus-5-6,0.0,,12.3,red-team-challenger,red-team-challenger:f5,,,no
+parity40,perspectivegap__pg_051__seed42__prompt_writing,pg_051,42,prompt_writing,claude-opus-5-6,1.0,,37.7,,,,,no
+parity40,perspectivegap__pg_051__seed42__role_assignment,pg_051,42,role_assignment,claude-opus-5-6,1.0,,11.9,,,,,no
+parity40,perspectivegap__pg_060__seed1__prompt_writing,pg_060,1,prompt_writing,claude-opus-5-6,0.0,,38.5,moot-court-judge,moot-court-judge:f5,,moot-court-judge:f5=0.003,no
+parity40,perspectivegap__pg_060__seed1__role_assignment,pg_060,1,role_assignment,claude-opus-5-6,0.0,,12.8,moot-court-judge,moot-court-judge:f5,,,no
+parity40,perspectivegap__pg_060__seed42__prompt_writing,pg_060,42,prompt_writing,claude-opus-5-6,0.0,,38.2,moot-court-judge,moot-court-judge:f2,,moot-court-judge:f2=0.003,no
+parity40,perspectivegap__pg_060__seed42__role_assignment,pg_060,42,role_assignment,claude-opus-5-6,0.0,,12.3,moot-court-judge,moot-court-judge:f2,,,no
+parity40,perspectivegap__pg_079__seed1__prompt_writing,pg_079,1,prompt_writing,claude-opus-5-6,0.0,,43.3,evacuation drill lead,,evacuation drill lead:f8,,no
+parity40,perspectivegap__pg_079__seed1__role_assignment,pg_079,1,role_assignment,claude-opus-5-6,0.0,,10.4,evacuation drill lead,,evacuation drill lead:f8,,no
+parity40,perspectivegap__pg_079__seed42__prompt_writing,pg_079,42,prompt_writing,claude-opus-5-6,1.0,,41.4,,,,,no
+parity40,perspectivegap__pg_079__seed42__role_assignment,pg_079,42,role_assignment,claude-opus-5-6,1.0,,11.6,,,,,no
+parity40,perspectivegap__pg_087__seed1__prompt_writing,pg_087,1,prompt_writing,claude-opus-5-6,0.0,,48.8,provenance skeptic,provenance skeptic:f7,,provenance skeptic:f7=0.002,no
+parity40,perspectivegap__pg_087__seed1__role_assignment,pg_087,1,role_assignment,claude-opus-5-6,0.0,,13.4,provenance skeptic,provenance skeptic:f7,,,no
+parity40,perspectivegap__pg_087__seed42__prompt_writing,pg_087,42,prompt_writing,claude-opus-5-6,0.0,,48.0,provenance skeptic,provenance skeptic:f2,,provenance skeptic:f2=0.002,yes
+parity40,perspectivegap__pg_087__seed42__role_assignment,pg_087,42,role_assignment,claude-opus-5-6,0.0,,11.6,provenance skeptic,provenance skeptic:f2,,,no
+parity40,perspectivegap__pg_097__seed1__prompt_writing,pg_097,1,prompt_writing,claude-opus-5-6,0.0,,43.8,authentication skeptic,authentication skeptic:f7,,authentication skeptic:f7=0.0,no
+parity40,perspectivegap__pg_097__seed1__role_assignment,pg_097,1,role_assignment,claude-opus-5-6,0.0,,10.8,authentication skeptic,authentication skeptic:f7,,,no
+parity40,perspectivegap__pg_097__seed42__prompt_writing,pg_097,42,prompt_writing,claude-opus-5-6,0.0,,47.1,authentication skeptic,authentication skeptic:f2,,authentication skeptic:f2=0.0,no
+parity40,perspectivegap__pg_097__seed42__role_assignment,pg_097,42,role_assignment,claude-opus-5-6,0.0,,10.3,authentication skeptic,authentication skeptic:f2,,,no
+parity40,perspectivegap__pg_109__seed1__prompt_writing,pg_109,1,prompt_writing,claude-opus-5-6,0.0,,52.1,museum authentication chair,museum authentication chair:f3,,museum authentication chair:f3=0.001,yes
+parity40,perspectivegap__pg_109__seed1__role_assignment,pg_109,1,role_assignment,claude-opus-5-6,0.0,,12.3,museum authentication chair,museum authentication chair:f3,museum authentication chair:f7,,no
+parity40,perspectivegap__pg_109__seed42__prompt_writing,pg_109,42,prompt_writing,claude-opus-5-6,1.0,,48.8,,,,,no
+parity40,perspectivegap__pg_109__seed42__role_assignment,pg_109,42,role_assignment,claude-opus-5-6,0.0,,10.0,museum authentication chair,museum authentication chair:f3,,,no

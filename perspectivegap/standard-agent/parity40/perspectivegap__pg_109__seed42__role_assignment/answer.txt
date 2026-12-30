@@ -1,0 +1,1 @@
+{"museum authentication chair": ["f6", "f8", "f9"], "provenance researcher": ["f1", "f3", "f4", "f8"], "archive and catalog specialist": ["f2", "f7"]}

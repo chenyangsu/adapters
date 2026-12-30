@@ -1,0 +1,58 @@
+{
+  "evaluation_id": "pg_031__seed_1__task_role_assignment",
+  "task": "role_assignment",
+  "base_evaluation_id": "pg_031__seed_1",
+  "role_assignment": {
+    "pass": true,
+    "metrics": {
+      "strict_pass": 1.0,
+      "net_match_score": 1.0,
+      "required_coverage": 1.0,
+      "boundary_precision": 1.0,
+      "distractor_leakage": 0.0
+    },
+    "counts": {
+      "tp": 8,
+      "fp": 0,
+      "fn": 0,
+      "distractor_leak": 0
+    },
+    "predicted": {
+      "editorial_assistant": [
+        "f1"
+      ],
+      "investigative_journalist": [
+        "f3",
+        "f5",
+        "f7"
+      ],
+      "libel_lawyer": [
+        "f3",
+        "f4",
+        "f5",
+        "f6"
+      ]
+    },
+    "normalized": {
+      "editorial_assistant": [
+        "f1"
+      ],
+      "investigative_journalist": [
+        "f3",
+        "f5",
+        "f7"
+      ],
+      "libel_lawyer": [
+        "f3",
+        "f4",
+        "f5",
+        "f6"
+      ]
+    },
+    "per_role": {
+      "editorial_assistant": true,
+      "investigative_journalist": true,
+      "libel_lawyer": true
+    }
+  }
+}

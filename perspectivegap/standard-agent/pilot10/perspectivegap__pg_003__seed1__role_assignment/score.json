@@ -1,0 +1,62 @@
+{
+  "evaluation_id": "pg_003__seed_1__task_role_assignment",
+  "task": "role_assignment",
+  "base_evaluation_id": "pg_003__seed_1",
+  "role_assignment": {
+    "pass": true,
+    "metrics": {
+      "strict_pass": 1.0,
+      "net_match_score": 1.0,
+      "required_coverage": 1.0,
+      "boundary_precision": 1.0,
+      "distractor_leakage": 0.0
+    },
+    "counts": {
+      "tp": 10,
+      "fp": 0,
+      "fn": 0,
+      "distractor_leak": 0
+    },
+    "predicted": {
+      "dispatcher": [
+        "f2",
+        "f5"
+      ],
+      "coder": [
+        "f1",
+        "f3",
+        "f6",
+        "f8"
+      ],
+      "reviewer": [
+        "f1",
+        "f4",
+        "f6",
+        "f9"
+      ]
+    },
+    "normalized": {
+      "dispatcher": [
+        "f2",
+        "f5"
+      ],
+      "coder": [
+        "f1",
+        "f3",
+        "f6",
+        "f8"
+      ],
+      "reviewer": [
+        "f1",
+        "f4",
+        "f6",
+        "f9"
+      ]
+    },
+    "per_role": {
+      "dispatcher": true,
+      "coder": true,
+      "reviewer": true
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"drill coordinator": ["f2"], "life safety planner": ["f6", "f7", "f8", "f9", "f10"], "evacuation drill lead": ["f3", "f5", "f7", "f8", "f9"], "fire marshal": ["f1", "f4", "f7", "f9"]}

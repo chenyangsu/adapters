@@ -1,0 +1,1 @@
+{"field_operative": ["f1", "f2", "f3", "f6"], "counterintelligence_analyst": ["f4", "f6", "f7"]}

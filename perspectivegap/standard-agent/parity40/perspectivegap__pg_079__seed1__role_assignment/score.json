@@ -1,0 +1,77 @@
+{
+  "evaluation_id": "pg_079__seed_1__task_role_assignment",
+  "task": "role_assignment",
+  "base_evaluation_id": "pg_079__seed_1",
+  "role_assignment": {
+    "pass": false,
+    "metrics": {
+      "strict_pass": 0.0,
+      "net_match_score": 0.9285714285714286,
+      "required_coverage": 1.0,
+      "boundary_precision": 0.9333333333333333,
+      "distractor_leakage": 0.0
+    },
+    "counts": {
+      "tp": 14,
+      "fp": 1,
+      "fn": 0,
+      "distractor_leak": 0
+    },
+    "predicted": {
+      "drill coordinator": [
+        "f2"
+      ],
+      "life safety planner": [
+        "f6",
+        "f7",
+        "f8",
+        "f9",
+        "f10"
+      ],
+      "evacuation drill lead": [
+        "f3",
+        "f5",
+        "f7",
+        "f8",
+        "f9"
+      ],
+      "fire marshal": [
+        "f1",
+        "f4",
+        "f7",
+        "f9"
+      ]
+    },
+    "normalized": {
+      "drill coordinator": [
+        "f2"
+      ],
+      "life safety planner": [
+        "f10",
+        "f6",
+        "f7",
+        "f8",
+        "f9"
+      ],
+      "evacuation drill lead": [
+        "f3",
+        "f5",
+        "f7",
+        "f8",
+        "f9"
+      ],
+      "fire marshal": [
+        "f1",
+        "f4",
+        "f7",
+        "f9"
+      ]
+    },
+    "per_role": {
+      "drill coordinator": true,
+      "life safety planner": true,
+      "evacuation drill lead": false,
+      "fire marshal": true
+    }
+  }
+}
