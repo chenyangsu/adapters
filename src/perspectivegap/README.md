@@ -34,6 +34,9 @@ uv sync
 uv run perspectivegap --output-dir ../../datasets/perspectivegap
 cd ../..
 harbor run -c src/perspectivegap/perspectivegap.yaml
+
+# Claude Code with a Claude subscription token
+harbor run -c src/perspectivegap/perspectivegap.yaml -a claude-code -m anthropic/claude-opus-5-6 --allow-agent-host api.anthropic.com
 ```
 
 ## Usage: Create Task Directories
