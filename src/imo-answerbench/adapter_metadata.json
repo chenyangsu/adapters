@@ -18,12 +18,12 @@
         "adapted_benchmark_size": 400,
         "parity_benchmark_size": 40,
         "parity_sampling_rate": 0.1,
-        "registry_benchmark_size": 400,
+        "registry_benchmark_size": 0,
         "added_agents": [],
         "parity_matching_agents": [],
         "parity_unmatching_agents": [],
         "parity_costs": null,
-        "notes": "Parity has not been run. The proposed subset has 40 tasks, 10 per category (--split parity). The registry size is planned."
+        "notes": "Parity has not been run. The proposed subset has 40 tasks, 10 per category (--split parity). Nothing is in the registry yet; all 400 tasks are planned."
       }
     ]
   }

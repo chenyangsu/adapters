@@ -28,6 +28,8 @@ VERDICT = re.compile(r"\\boxed\s*\{\s*(correct|incorrect)\s*\}", re.IGNORECASE)
 
 def read_answer(path: Path) -> str:
     """Return the agent's answer, or raise ValueError if there is nothing to judge."""
+    if path.is_symlink():
+        raise ValueError("answer is a symlink")
     if not path.is_file():
         raise ValueError("no answer file")
     with path.open("rb") as file:
@@ -109,6 +111,7 @@ def ask_judge(prompt: str, details: dict) -> int | None:
 def main() -> None:
     task = json.loads((TESTS / "task.json").read_text(encoding="utf-8"))
     details: dict = {}
+    LOGS.mkdir(parents=True, exist_ok=True)
     # A regrade must not keep the old reward if the judge fails.
     (LOGS / "reward.txt").unlink(missing_ok=True)
     try:

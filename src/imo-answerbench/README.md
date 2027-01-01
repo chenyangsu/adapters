@@ -16,7 +16,7 @@ The paper used Gemini 2.5 Pro with one AnswerAutoGrader prompt (Appendix A.5). U
 
 Standard Harbor agents have public network access during installation and `no-network` during execution. Only `/app/answer.txt` passes from the agent workspace to the separate verifier container.
 
-- **Invalid answers** score 0 without a judge call. This covers missing files, directories, empty or whitespace-only content, invalid UTF-8, NUL bytes, and answers over 2,000 characters. The instruction states this limit, and the longest reference answer has 115 characters.
+- **Invalid answers** score 0 without a judge call. This covers missing files, symlinks, directories, empty or whitespace-only content, invalid UTF-8, NUL bytes, and answers over 2,000 characters. The instruction states this limit, and the longest reference answer has 115 characters.
 - **Valid answers** go to the judge after trimming, even on exact matches.
 - **Judge failures** trigger retries after 5, 10, and 20 seconds. After four failed attempts (or a client setup failure such as a missing `OPENAI_API_KEY`), the verifier writes `judge.json` and exits nonzero without a reward file. In Harbor 0.31.0, this raises `RewardFileNotFoundError` (`should_retry=False`, `has_valid_reward=False`). The job finishes without crashing, records the trial under `n_errors` and `exception_stats`, and excludes it from both the numerator and denominator of the mean reward. Confirm `n_errors == 0` when reading reported accuracy.
 
@@ -95,11 +95,13 @@ Unknown IDs and existing task directories without `--overwrite` stop generation.
 
 ## Comparison with Original Benchmark (Parity)
 
-**Not run.** The proposed comparison uses 10 problems per category, selected by the lowest SHA-256 hashes of upstream problem IDs.
+**Oracle verification:** 400 of 400 tasks passed on Harbor 0.31.0 (Docker) with mean reward 1.000 and 0 exceptions using a stand-in exact-match judge to check task files, containers, and the reward path. A full 400-task oracle rerun with the agreed LLM judge and unmodified Dockerfiles, plus 15 hand-written test cases, is pending judge sign-off.
+
+**Parity status:** Not run; pending maintainer confirmation on benchmark inclusion, judge/solver selection, and API access. The proposed comparison uses 10 problems per category (40 tasks total), selected by the lowest SHA-256 hashes of upstream problem IDs.
 
 | Agent | Model | Metric | Number of Runs | Dataset Size | Original Performance | Harbor Performance |
 | --- | --- | --- | --- | --- | --- | --- |
-| TBD | TBD | Accuracy | 0 | 40 | Not run | Not run |
+| TBD | TBD | Accuracy | 3 planned per side | 40 (10%) | Not run | Not run |
 
 Generate the subset separately.
 
@@ -110,19 +112,19 @@ Generate the subset separately.
 )
 ```
 
-Use [NeMo-Skills](https://github.com/NVIDIA-NeMo/Skills/tree/b123c1ac994f105a0624c099725229bfd1fd19d8) as the reference with dataset `imo-answerbench`, prompt `generic/math`, and judge `judge/imo_answerbench`. Match solver and judge models across runs, verify returned model IDs, and resolve or document these differences.
+**Revised parity plan:** Run the same pinned CLI agent (`Codex CLI 0.180.0`) with the same `instruction.md`, container, time limit, and network rule on both sides, using `gpt-5.4-mini-2026-03-17` at `medium` effort as the solver and `gpt-5.4-2026-03-05` at `medium` effort as the judge. On the original side, a small fork of [NeMo-Skills](https://github.com/NVIDIA-NeMo/Skills/tree/b123c1ac994f105a0624c099725229bfd1fd19d8) saves Codex's answer as `predicted_answer` (so NeMo's `llm_math_judge.py` skips its own extraction), pins `reasoning_effort=medium` instead of NeMo's `dynamic` default, aligns the grading rules below with Harbor, and repairs `geometry-004` to `4, 5`. Judge failures are regraded from the saved answer without rerunning the agent. Planned ramp-up: 8 tasks per side (2 per category), then 40 tasks once per side, then runs 2 and 3 (about $43 estimated at list prices for 256 solver runs and 256 judge calls).
 
-| Case | NeMo-Skills | Harbor adapter |
+The table below summarizes how stock NeMo-Skills differs from Harbor and what the parity fork aligns:
+
+| Case | Stock NeMo-Skills | Harbor adapter (and planned parity fork) |
 | --- | --- | --- |
-| Solver prompt and answer extraction | Uses `generic/math` (`\boxed{}` format) and extracts the boxed answer before judging | Uses `instruction.md` (`/app/answer.txt`, "A proof is not needed") and passes the entire trimmed file to the judge |
+| Solver prompt and tools | Single model call without tools using `generic/math` (`\boxed{}` extraction) | Pinned CLI agent using `instruction.md` (`/app/answer.txt`, "A proof is not needed", 2,000-character limit) saved as `predicted_answer` |
+| Judge reasoning effort | Sets `reasoning_effort=dynamic` | Pins `reasoning_effort=medium` and records it in `judge.json` |
 | Extracted answer matches the reference text | Awards 1 immediately | Calls the judge |
 | Judge returns multiple `\boxed` verdicts | Reads the first | Reads the last |
-| Judge returns no verdict | Counts the answer as wrong | Treats grading as a failure |
-| Solver tools | No tools | Shell with Python |
+| Judge returns no verdict | Counts the answer as wrong | Treats grading as a failure (regrade saved answer) |
 | `algebra-036` (outside the parity subset) | Reads the malformed row | Restores the missing quote |
 | `geometry-004` (in the parity subset) | Reads `45752` | Restores `4, 5` |
-
-Before running the 40-task comparison, change the reference answer for `geometry-004` to `4, 5` in NeMo-Skills so both runs use the same answer.
 
 ## Notes & Caveats
 
@@ -152,7 +154,7 @@ The adapter uses the NeMo-Skills prompt verbatim. Compared with Appendix A.5, it
 
 Harbor 0.31.0 rejects environments that can’t switch network policy after startup. Runloop, SkyPilot, Kernel, Blaxel, and Mosaic don’t support this switch. On Novita, the restriction applies only in Docker Compose mode.
 
-Agents outside Harbor’s “installed agents” category that call a model API from the container need `--allow-agent-host` for that host.
+Agents outside Harbor’s “installed agents” category that call a model API from the container need `--allow-agent-host` for that host. With a Claude subscription token (no `ANTHROPIC_API_KEY`), Claude Code also needs `--allow-agent-host api.anthropic.com` (or `extra_allowed_hosts: [api.anthropic.com]` in `run_imo-answerbench.yaml`).
 
 ## Installation / Prerequisites
 

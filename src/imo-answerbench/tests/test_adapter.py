@@ -196,6 +196,31 @@ def test_answer_that_is_a_directory(run_grader):
     assert run_grader(None)[0] == "0\n"
 
 
+def test_symlink_answer_scores_0_without_a_judge(run_grader, tmp_path):
+    target = tmp_path / "secret.txt"
+    target.write_text("7")
+    grade.ANSWER.symlink_to(target)
+    reward, log, calls = run_grader(None, [r"\boxed{Correct}"])
+    assert (reward, calls) == ("0\n", [])
+    assert "symlink" in log["reason"]
+
+
+def test_dockerfiles_pin_base_image_by_digest(tasks):
+    task_dir = next(tasks.iterdir())
+    for rel in ("environment/Dockerfile", "tests/Dockerfile"):
+        first_line = (task_dir / rel).read_text().splitlines()[0]
+        assert first_line.startswith("FROM python:3.12-slim@sha256:")
+
+
+def test_test_sh_runs_isolated_and_checks_reward(tasks):
+    task_dir = next(tasks.iterdir())
+    script = (task_dir / "tests/test.sh").read_text()
+    assert "set -euo pipefail" in script
+    assert "rm -f /logs/verifier/reward.txt" in script
+    assert "python3 -I /tests/grade.py" in script
+    assert "test -s /logs/verifier/reward.txt" in script
+
+
 def test_judge_is_retried_and_recorded(run_grader):
     replies = ["no box", grade.OpenAIError("secret"), r"\boxed{Correct}"]
     reward, log, calls = run_grader(b"7\n", replies)

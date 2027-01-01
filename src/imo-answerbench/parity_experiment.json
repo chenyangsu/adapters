@@ -7,7 +7,7 @@
     "adapted_benchmark_size": 400,
     "parity_benchmark_size": 40,
     "number_of_runs": 0,
-    "notes": "Parity has not been run. Agent, model, judge and number of runs are to be agreed with the maintainers.",
+    "notes": "Parity has not been run. Proposed plan (agreed with reviewers, pending maintainer sign-off): Codex CLI 0.180.0 with gpt-5.4-mini-2026-03-17 (medium effort) and gpt-5.4-2026-03-05 judge (medium effort) on 40 tasks, 3 runs per side, comparing Harbor against a NeMo-Skills fork that runs the same agent and grading rules.",
     "original_parity_repo": null,
     "adapter_pr": ["https://github.com/harbor-index/adapters/pull/155"],
     "dataset_pr": null,
