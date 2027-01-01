@@ -10,6 +10,8 @@ import importlib.util
 import json
 import os
 import tomllib
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import pytest
@@ -311,3 +313,18 @@ def test_limit_must_be_positive(limit, monkeypatch, tmp_path):
     )
     with pytest.raises(SystemExit):
         main()
+
+
+@pytest.mark.parametrize("bad_limit", [0, -1, -10, False])
+def test_adapter_rejects_non_positive_limit(tmp_path, bad_limit):
+    with pytest.raises(ValueError, match="positive integer"):
+        PerspectivegapAdapter(tmp_path, limit=bad_limit)
+
+
+def test_download_upstream_network_error_mentions_source_archive(tmp_path, monkeypatch):
+    def fail(*_args, **_kwargs):
+        raise urllib.error.URLError("offline")
+
+    monkeypatch.setattr(urllib.request, "urlopen", fail)
+    with pytest.raises(RuntimeError, match="--source-archive"):
+        download_upstream(tmp_path)

@@ -11,11 +11,13 @@ are scored by the upstream scorer, both unmodified.
 """
 
 import hashlib
+import http.client
 import importlib.util
 import json
 import shutil
 import tarfile
 import tempfile
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -129,8 +131,18 @@ def download_upstream(destination: Path, archive: Path | None = None) -> None:
     with tempfile.TemporaryDirectory() as scratch:
         if archive is None:
             archive = Path(scratch) / "upstream.tar.gz"
-            with urllib.request.urlopen(ARCHIVE_URL, timeout=300) as response:
-                archive.write_bytes(response.read())
+            try:
+                with urllib.request.urlopen(ARCHIVE_URL, timeout=300) as response:
+                    archive.write_bytes(response.read())
+            except (
+                urllib.error.URLError,
+                http.client.HTTPException,
+                OSError,
+            ) as error:
+                raise RuntimeError(
+                    f"Failed to download {ARCHIVE_URL}: {error}. "
+                    "Check network access or pass a local copy with --source-archive."
+                ) from error
         prefix = f"{UPSTREAM_REPO.split('/')[1]}-{UPSTREAM_COMMIT}/"
         with tarfile.open(archive) as tar:
             for member in tar.getmembers():
@@ -214,6 +226,10 @@ class PerspectivegapAdapter:
         split: str = "full",
         source_archive: Path | None = None,
     ):
+        if limit is not None and (
+            isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0
+        ):
+            raise ValueError(f"limit must be a positive integer, got {limit!r}")
         self.output_dir = output_dir
         self.limit = limit
         self.overwrite = overwrite
