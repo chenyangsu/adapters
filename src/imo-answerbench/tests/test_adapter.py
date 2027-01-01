@@ -183,7 +183,7 @@ def run_grader(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize(
     "content",
-    [None, b"", b" \n", b"\xff\xfe7", b"7\x007", b"7" * 100_001, b"7" * 10**6],
+    [None, b"", b" \n", b"\xff\xfe7", b"7\x007", b"7" * 2_001, b"7" * 10**6],
 )
 def test_unusable_answers_score_0_without_a_judge(run_grader, content):
     reward, log, calls = run_grader(content)
@@ -202,9 +202,25 @@ def test_judge_is_retried_and_recorded(run_grader):
     assert reward == "1\n"
     message = {"role": "user", "content": "7=7"}
     assert calls == [{"model": "fake-judge", "messages": [message]}] * 3
-    assert log["requested_model"] == "fake-judge"
+    assert (log["requested_model"], log["reasoning_effort"]) == ("fake-judge", None)
     assert log["attempts"][2]["served_model"] == "fake-served"
     assert "secret" not in json.dumps(log)
+
+
+def test_reasoning_effort_is_sent_and_recorded(run_grader, monkeypatch):
+    monkeypatch.setenv("JUDGE_REASONING_EFFORT", "medium")
+    _, log, calls = run_grader(b"7", [r"\boxed{Correct}"])
+    assert calls[0]["reasoning_effort"] == log["reasoning_effort"] == "medium"
+
+
+def test_failed_regrade_removes_the_old_reward(run_grader):
+    assert run_grader(b"7", [r"\boxed{Correct}"])[0] == "1\n"
+    assert run_grader(b"7", ["no box"] * grade.ATTEMPTS)[0] is None
+
+
+def test_longest_allowed_answer_reaches_the_judge(run_grader):
+    reward, _, calls = run_grader(b"7" * 2_000 + b"\n", [r"\boxed{Incorrect}"])
+    assert (reward, len(calls)) == ("0\n", 1)
 
 
 @pytest.mark.parametrize("reply", ["no box", None, grade.OpenAIError("down")])

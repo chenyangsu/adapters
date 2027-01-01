@@ -60,6 +60,8 @@ OPENAI_BASE_URL = "${OPENAI_BASE_URL:-}"
 # The default judge is a proposal, to be agreed with the maintainers. The paper used
 # Gemini 2.5 Pro.
 JUDGE_MODEL = "${JUDGE_MODEL:-gpt-5.4}"
+# GPT-5.4 does not reason unless the request sets an effort.
+JUDGE_REASONING_EFFORT = "${JUDGE_REASONING_EFFORT:-medium}"
 
 # The verifier calls the judge's API.
 [verifier.environment]

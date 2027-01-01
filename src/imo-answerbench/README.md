@@ -16,11 +16,11 @@ The paper used Gemini 2.5 Pro with one AnswerAutoGrader prompt (Appendix A.5). U
 
 Standard Harbor agents have public network access during installation and `no-network` during execution. Only `/app/answer.txt` passes from the agent workspace to the separate verifier container.
 
-- **Invalid answers** score 0 without a judge call. This covers missing files, directories, empty or whitespace-only content, invalid UTF-8, NUL bytes, and answers over 100,000 characters.
+- **Invalid answers** score 0 without a judge call. This covers missing files, directories, empty or whitespace-only content, invalid UTF-8, NUL bytes, and answers over 2,000 characters. The instruction states this limit, and the longest reference answer has 115 characters.
 - **Valid answers** go to the judge after trimming, even on exact matches.
 - **Judge failures** trigger retries after 5, 10, and 20 seconds. After four failed attempts (or a client setup failure such as a missing `OPENAI_API_KEY`), the verifier writes `judge.json` and exits nonzero without a reward file. In Harbor 0.31.0, this raises `RewardFileNotFoundError` (`should_retry=False`, `has_valid_reward=False`). The job finishes without crashing, records the trial under `n_errors` and `exception_stats`, and excludes it from both the numerator and denominator of the mean reward. Confirm `n_errors == 0` when reading reported accuracy.
 
-`/logs/verifier/judge.json` records the requested model, each response’s model ID, raw replies, and the reason for the result.
+`/logs/verifier/judge.json` records the requested model and reasoning effort, each response’s model ID, raw replies, and the reason for the result.
 
 ## Generated Task Structure
 
@@ -59,9 +59,10 @@ export OPENAI_API_KEY='replace-with-your-key'
 # Optional overrides
 # export OPENAI_BASE_URL='https://your-provider.example/v1'
 # export JUDGE_MODEL='your-judge-model'
+# export JUDGE_REASONING_EFFORT='low'  # set to '' for models without this parameter
 ```
 
-The proposed default judge is `gpt-5.4`. After generating tasks locally, use the supplied configuration or specify an agent and model.
+The proposed default judge is `gpt-5.4` with `medium` reasoning effort. [Its API default is `none`](https://developers.openai.com/api/docs/models/gpt-5.4). After generating tasks locally, use the supplied configuration or specify an agent and model.
 
 ```bash
 harbor run -c src/imo-answerbench/run_imo-answerbench.yaml
@@ -133,15 +134,17 @@ After verifying the digest, the generator restores the quote in memory. The row 
 
 For `geometry-004`, v2 lists the spreadsheet date serial `45752` as the answer. The adapter restores the original v1 answer, `4, 5`. See [issue #14](https://github.com/google-deepmind/superhuman/issues/14).
 
+Issue #14 also questions `number_theory-048`, because v2 reversed the inequality from v1. The v2 answer, $ab \leq e^3$, is correct, so the adapter leaves it unchanged.
+
 Other quirks remain unchanged, including stray quotes around `number_theory-055`, a missing closing `$` in the `geometry-096` answer, and surrounding whitespace in some answers.
 
 ### Reproducing the paper’s grading
 
-Each problem includes instructions to write to `/app/answer.txt` and the sentence “A proof is not needed.” The paper’s judge saw the full solution. This judge sees only the trimmed final answer.
+Each problem includes instructions to write to `/app/answer.txt`, the sentence “A proof is not needed.”, and the 2,000-character limit. The paper’s judge saw the full solution. This judge sees only the trimmed final answer.
 
 [Google’s deprecation notice](https://ai.google.dev/gemini-api/docs/deprecations#gemini-2.5-pro-deprecated-models) says that since December 1, 2026, the Gemini API has routed `gemini-2.5-pro` requests to `gemini-3.8-flash`. Requesting the paper’s model by name no longer reproduces its judge.
 
-Verdicts can vary. Answers may contain instructions that influence the judge. The adapter adds no prompt-injection defenses.
+Verdicts can vary. Answers may contain instructions that influence the judge. The 2,000-character limit leaves less room for that, and the adapter has no other defense against prompt injection.
 
 The adapter uses the NeMo-Skills prompt verbatim. Compared with Appendix A.5, it changes `Output exmaple:` to `# Output example:` and renames all three placeholders. It keeps the upstream NeMo-Skills numbering jump from section 1 to section 3 and its reference to an absent "Extraction Protocol".
 

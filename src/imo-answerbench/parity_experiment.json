@@ -9,7 +9,7 @@
     "number_of_runs": 0,
     "notes": "Parity has not been run. Agent, model, judge and number of runs are to be agreed with the maintainers.",
     "original_parity_repo": null,
-    "adapter_pr": null,
+    "adapter_pr": ["https://github.com/harbor-index/adapters/pull/155"],
     "dataset_pr": null,
     "parity_pr": null,
     "metrics": [

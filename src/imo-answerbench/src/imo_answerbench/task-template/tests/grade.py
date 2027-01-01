@@ -19,7 +19,7 @@ ANSWER = Path("/app/answer.txt")
 TESTS = Path(__file__).parent
 LOGS = Path("/logs/verifier")
 
-MAX_CHARS = 100_000
+MAX_CHARS = 2_000
 ATTEMPTS = 4
 FIRST_WAIT_SEC = 5
 MALFORMED_RESPONSE = (AttributeError, IndexError, TypeError, ValueError)
@@ -59,7 +59,8 @@ def parse_verdict(reply: str) -> int | None:
 def ask_judge(prompt: str, details: dict) -> int | None:
     """Return the verdict, or None if no attempt gave one. Add a record to details."""
     model = os.environ.get("JUDGE_MODEL") or ""
-    details.update(requested_model=model or None, attempts=[])
+    effort = os.environ.get("JUDGE_REASONING_EFFORT") or None
+    details.update(requested_model=model or None, reasoning_effort=effort, attempts=[])
     if not model:
         details["attempts"].append(
             {
@@ -82,12 +83,15 @@ def ask_judge(prompt: str, details: dict) -> int | None:
             entry["detail"] = "OPENAI_API_KEY is not set"
         details["attempts"].append(entry)
         return None
+    options = {"reasoning_effort": effort} if effort else {}
     for attempt in range(ATTEMPTS):
         if attempt:
             time.sleep(FIRST_WAIT_SEC * 2 ** (attempt - 1))
         try:
             response = client.chat.completions.create(
-                model=model, messages=[{"role": "user", "content": prompt}]
+                model=model,
+                messages=[{"role": "user", "content": prompt}],
+                **options,
             )
             reply = response.choices[0].message.content or ""
         except (OpenAIError, *MALFORMED_RESPONSE) as error:
@@ -105,6 +109,8 @@ def ask_judge(prompt: str, details: dict) -> int | None:
 def main() -> None:
     task = json.loads((TESTS / "task.json").read_text(encoding="utf-8"))
     details: dict = {}
+    # A regrade must not keep the old reward if the judge fails.
+    (LOGS / "reward.txt").unlink(missing_ok=True)
     try:
         answer = read_answer(ANSWER)
     except ValueError as error:
