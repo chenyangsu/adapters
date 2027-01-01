@@ -47,3 +47,18 @@ class Snapshot(unittest.TestCase):
             result=export(folder,[],pool,[],'2026-12-18')
             self.assertEqual(result['critical'][0]['criticalSince'],'2026-12-17')
             self.assertEqual(len((folder/'critical.csv').read_text().strip().split(',')),7)
+
+    def test_links_loaded_from_evidence_files(self):
+        from critical import add_links
+        links=[dict(url='https://github.com/a/b')]
+        def candidate(id, **extra):
+            return dict(dict(id=id,level='critical',done=False,detail_file='evidence-01.json'),**extra)
+        pool=[candidate('a'),candidate('b'),candidate('c',level='high'),candidate('d',done=True),
+              candidate('e',links=[])]
+        loaded=[]
+        def load(name):
+            loaded.append(name)
+            return dict(a=dict(links=links),b=dict(links=[]))
+        add_links(pool,load)
+        self.assertEqual(loaded,['evidence-01'])
+        self.assertEqual([i.get('links') for i in pool],[links,[],None,None,[]])
