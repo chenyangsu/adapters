@@ -60,6 +60,19 @@ def shortlist(pool, adapters, prs):
     return sorted(out, key=lambda r:(order.index(r['group']),r['name'].lower()))
 
 
+def add_links(pool, load=bench):
+    """BenchPool keeps links in per-item evidence files, fetch only the ones Critical needs."""
+    files = {}
+    for item in pool:
+        if item['level'] != 'critical' or item['done'] or 'links' in item:
+            continue
+        name = item['detail_file'].removesuffix('.json')
+        if name not in files:
+            files[name] = load(name)
+        item['links'] = files[name][item['id']]['links']
+    return pool
+
+
 def export(folder, rows, pool, adapters, asof):
     entries = shortlist(pool, adapters, rows)
     if not entries:

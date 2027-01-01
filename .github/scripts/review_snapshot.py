@@ -142,9 +142,9 @@ if __name__ == "__main__":
             raise ValueError(org)
         rows.extend(batch)
         print(org, len(batch), flush=True)
-    from critical import bench, export
+    from critical import add_links, bench, export
     folder = pathlib.Path(sys.argv[1])
     folder.mkdir(exist_ok=True, parents=True)
     source = bench('adapter')
-    extra = export(folder, rows, bench('candidates'), source['rows'], source['as_of'])
+    extra = export(folder, rows, add_links(bench('candidates')), source['rows'], source['as_of'])
     save(folder, rows, dt.datetime.now(PT), extra)
